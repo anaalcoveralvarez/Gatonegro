@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡PAW! Gato en Viñetas</title>
+  <style>
+    :root {
+      --papel: #f3ead8;
+      --tinta: #16161a;
+      --acento: #e63946;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 20% 20%, #2c2d36 0%, #14151a 70%);
+      font-family: "Trebuchet MS", Impact, system-ui, sans-serif;
+      color: var(--tinta);
+      padding: 16px;
+    }
+    .comic-frame {
+      position: relative;
+      background: var(--papel);
+      border: 5px solid var(--tinta);
+      box-shadow: 10px 10px 0 var(--tinta);
+      padding: 12px;
+      max-width: 920px;
+      width: 100%;
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge {
+      background: #fff;
+      border: 3px solid var(--tinta);
+      padding: 4px 10px;
+      box-shadow: 3px 3px 0 var(--tinta);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 4px solid var(--tinta);
+      background: #efe4ce;
+      cursor: crosshair;
+    }
+    .controls {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    button {
+      background: var(--acento);
+      color: #fff;
+      border: 3px solid var(--tinta);
+      box-shadow: 3px 3px 0 var(--tinta);
+      padding: 5px 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--tinta); }
+  </style>
+</head>
+<body>
+  <div class="comic-frame">
+    <div class="hud">
+      <div class="badge">🐾 ¡PAW! VIÑETA GATUNA</div>
+      <div class="badge" id="scoreEl">PUNTOS: 0</div>
+      <div class="badge" id="livesEl">VIDAS: 3</div>
+    </div>
+    <canvas id="game" width="880" height="460"></canvas>
+    <div class="controls">
+      <span><b>A/D</b> o <b>←/→</b>: Mover · <b>W/↑</b>: Saltar · <b>Espacio / Clic</b>: ¡Zarpazo!</span>
+      <button id="restartBtn" type="button">Reiniciar viñeta</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("scoreEl");
+    const livesEl = document.getElementById("livesEl");
+    const restartBtn = document.getElementById("restartBtn");
+
+    // Textura granulada offscreen para simular papel/imprenta
+    const grainCanvas = document.createElement("canvas");
+    grainCanvas.width = 160;
+    grainCanvas.height = 160;
+    const gctx = grainCanvas.getContext("2d");
+    const imgData = gctx.createImageData(grainCanvas.width, grainCanvas.height);
+    for (let i = 0; i < imgData.data.length; i += 4) {
+      const v = Math.random() > 0.5 ? 255 : 0;
+      imgData.data[i] = v;
+      imgData.data[i + 1] = v;
+      imgData.data[i + 2] = v;
+      imgData.data[i + 3] = Math.floor(Math.random() * 28);
+    }
+    gctx.putImageData(imgData, 0, 0);
+    const grainPattern = ctx.createPattern(grainCanvas, "repeat");
+
+    const keys = {};
+    window.addEventListener("keydown", (e) => {
+      keys[e.code] = true;
+      if (e.code === "Space") triggerPaw();
+    });
+    window.addEventListener("keyup", (e) => (keys[e.code] = false));
+    canvas.addEventListener("mousedown", triggerPaw);
+
+    const panels = [
+      { x: 18, y: 18, w: 415, h: 424 },
+      { x: 447, y: 18, w: 415, h: 424 }
+    ];
+
+    const state = {
+      score: 0,
+      lives: 3,
+      shake: 0,
+      gameOver: false,
+      spawnTimer: 0,
+      cat: {
+        x: 120, y: 340, w: 44, h: 36,
+        vx: 0, vy: 0, facing: 1,
+        onGround: false, pawTimer: 0, invuln: 0
+      },
+      targets: [],
+      bubbles: []
+    };
+
+    function addBubble(x, y, text, color = "#fff") {
+      state.bubbles.push({ x, y, text, color, life: 42, maxLife: 42 });
+    }
+
+    function triggerPaw() {
+      if (state.gameOver) return;
+      const c = state.cat;
+      if (c.pawTimer > 0) return;
+      c.pawTimer = 14;
+      addBubble(c.x + c.facing * 45, c.y - 10, "¡PAW!", "#ffe66d");
+      state.shake = 5;
+
+      const hitX = c.facing === 1 ? c.x + c.w : c.x - 42;
+      for (let i = state.targets.length - 1; i >= 0; i--) {
+        const t = state.targets[i];
+        if (hitX < t.x + t.w + 10 && hitX + 42 > t.x - 10 && Math.abs(t.y - c.y) < 48) {
+          state.targets.splice(i, 1);
+          state.score += 10;
+          scoreEl.textContent = `PUNTOS: ${state.score}`;
+          addBubble(t.x, t.y - 14, "¡CRASH!!!", "#ff595e");
+          state.shake = 10;
+        }
+      }
+    }
+
+    function spawnTarget() {
+      const fromRight = Math.random() > 0.45;
+      state.targets.push({
+        x: fromRight ? canvas.width - 30 : 30,
+        y: 356,
+        w: 34,
+        h: 34,
+        vx: (fromRight ? -1 : 1) * (2.2 + Math.random() * 2.2),
+        kind: Math.random() > 0.5 ? "mug" : "bot"
+      });
+    }
+
+    function resetGame() {
+      state.score = 0;
+      state.lives = 3;
+      state.shake = 0;
+      state.gameOver = false;
+      state.targets = [];
+      state.bubbles = [];
+      state.cat = {
+        x: 120, y: 340, w: 44, h: 36,
+        vx: 0, vy: 0, facing: 1,
+        onGround: false, pawTimer: 0, invuln: 0
+      };
+      scoreEl.textContent = "PUNTOS: 0";
+      livesEl.textContent = "VIDAS: 3";
+    }
+    restartBtn.addEventListener("click", resetGame);
+
+    function update() {
+      if (state.gameOver) return;
+      const c = state.cat;
+
+      const moveLeft = keys["KeyA"] || keys["ArrowLeft"];
+      const moveRight = keys["KeyD"] || keys["ArrowRight"];
+      const jump = keys["KeyW"] || keys["ArrowUp"];
+
+      c.vx = 0;
+      if (moveLeft) { c.vx = -5.2; c.facing = -1; }
+      if (moveRight) { c.vx = 5.2; c.facing = 1; }
+
+      if (jump && c.onGround) {
+        c.vy = -12.5;
+        c.onGround = false;
+        addBubble(c.x, c.y + 10, "¡BOING!", "#fff");
+      }
+
+      c.vy += 0.62;
+      c.x += c.vx;
+      c.y += c.vy;
+
+      const floorY = 390 - c.h;
+      if (c.y >= floorY) {
+        c.y = floorY;
+        c.vy = 0;
+        c.onGround = true;
+      }
+      c.x = Math.max(26, Math.min(canvas.width - 26 - c.w, c.x));
+
+      if (c.pawTimer > 0) c.pawTimer--;
+      if (c.invuln > 0) c.invuln--;
+      if (state.shake > 0) state.shake *= 0.85;
+
+      state.spawnTimer++;
+      if (state.spawnTimer > 75) {
+        state.spawnTimer = 0;
+        spawnTarget();
+      }
+
+      for (let i = state.targets.length - 1; i >= 0; i--) {
+        const t = state.targets[i];
+        t.x += t.vx;
+        if (t.x < 10 || t.x > canvas.width - 10) {
+          state.targets.splice(i, 1);
+          continue;
+        }
+        const overlap =
+          c.x < t.x + t.w && c.x + c.w > t.x &&
+          c.y < t.y + t.h && c.y + c.h > t.y;
+        if (overlap && c.invuln === 0) {
+          state.targets.splice(i, 1);
+          state.lives--;
+          c.invuln = 60;
+          state.shake = 14;
+          livesEl.textContent = `VIDAS: ${state.lives}`;
+          addBubble(c.x, c.y - 20, "¡MIAU!?", "#ffca3a");
+          if (state.lives <= 0) state.gameOver = true;
+        }
+      }
+
+      for (let i = state.bubbles.length - 1; i >= 0; i--) {
+        const b = state.bubbles[i];
+        b.y -= 1.1;
+        b.life--;
+        if (b.life <= 0) state.bubbles.splice(i, 1);
+      }
+    }
+
+    function drawCat(c) {
+      ctx.save();
+      if (c.invuln > 0 && Math.floor(c.invuln / 5) % 2 === 0) ctx.globalAlpha = 0.45;
+      ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
+      ctx.scale(c.facing, 1);
+
+      // Cola
+      ctx.strokeStyle = "#16161a";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-18, 4);
+      ctx.quadraticCurveTo(-34, -14, -26, -24);
+      ctx.stroke();
+
+      // Cuerpo gris oscuro/negro
+      ctx.fillStyle = "#2b2d36";
+      ctx.strokeStyle = "#16161a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-20, -14, 40, 30, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Orejas
+      ctx.beginPath();
+      ctx.moveTo(-14, -12); ctx.lineTo(-18, -26); ctx.lineTo(-5, -15);
+      ctx.moveTo(2, -14); ctx.lineTo(10, -27); ctx.lineTo(14, -12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ojos amarillos de cómic
+      ctx.fillStyle = "#ffca3a";
+      ctx.beginPath();
+      ctx.arc(4, -3, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#16161a";
+      ctx.fillRect(3, -6, 2.5, 6);
+
+      // Zarpazo visible
+      if (c.pawTimer > 0) {
+        ctx.fillStyle = "#ff595e";
+        ctx.beginPath();
+        ctx.arc(28, -2, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBubble(b) {
+      ctx.save();
+      ctx.font = "900 20px Impact, 'Trebuchet MS', sans-serif";
+      const pad = 10;
+      const w = ctx.measureText(b.text).width + pad * 2;
+      const h = 34;
+      const x = Math.max(24, Math.min(canvas.width - w - 24, b.x));
+      const y = Math.max(24, b.y);
+
+      ctx.fillStyle = b.color;
+      ctx.strokeStyle = "#16161a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#16161a";
+      ctx.fillText(b.text, x + pad, y + 24);
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.save();
+      if (state.shake > 0.5) {
+        ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+      }
+
+      ctx.fillStyle = "#efe4ce";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Viñetas
+      panels.forEach((p, idx) => {
+        ctx.fillStyle = idx === 0 ? "#f7efe0" : "#e8dec8";
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = "#16161a";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+      });
+
+      // Suelo de viñeta
+      ctx.fillStyle = "#3a3632";
+      ctx.fillRect(18, 390, canvas.width - 36, 52);
+      ctx.strokeStyle = "#16161a";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(18, 390);
+      ctx.lineTo(canvas.width - 18, 390);
+      ctx.stroke();
+
+      // Obstáculos
+      state.targets.forEach((t) => {
+        ctx.fillStyle = t.kind === "mug" ? "#f4f1de" : "#8d99ae";
+        ctx.strokeStyle = "#16161a";
+        ctx.lineWidth = 3;
+        ctx.fillRect(t.x, t.y, t.w, t.h);
+        ctx.strokeRect(t.x, t.y, t.w, t.h);
+      });
+
+      drawCat(state.cat);
+      state.bubbles.forEach(drawBubble);
+
+      // Grano de imprenta encima
+      ctx.fillStyle = grainPattern;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (state.gameOver) {
+        ctx.fillStyle = "rgba(22, 22, 26, 0.72)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        addBubble(canvas.width / 2 - 110, canvas.height / 2 - 30, "¡FIN DE VIÑETA!", "#ff595e");
+        drawBubble(state.bubbles[state.bubbles.length - 1]);
+      }
+      ctx.restore();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
