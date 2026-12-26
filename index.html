@@ -2,25 +2,26 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>¡PAW! Gato en Viñetas</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
       background: #181920;
       font-family: "Trebuchet MS", Impact, system-ui, sans-serif;
       color: #16161a;
-      padding: 16px;
+      padding: 10px;
+      overscroll-behavior: none;
     }
     .comic-frame {
       background: #f3ead8;
-      border: 5px solid #16161a;
-      box-shadow: 10px 10px 0 #16161a;
-      padding: 12px;
+      border: 4px solid #16161a;
+      box-shadow: 7px 7px 0 #16161a;
+      padding: 10px;
       max-width: 920px;
       width: 100%;
     }
@@ -28,47 +29,77 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
       font-weight: 900;
+      font-size: 0.85rem;
       text-transform: uppercase;
     }
     .badge {
       background: #fff;
       border: 3px solid #16161a;
-      padding: 4px 10px;
+      padding: 3px 8px;
       box-shadow: 3px 3px 0 #16161a;
     }
     canvas {
       display: block;
       width: 100%;
-      height: 460px;
+      aspect-ratio: 880 / 460;
+      height: auto;
       border: 4px solid #16161a;
       background: #efe4ce;
-      cursor: crosshair;
+      touch-action: none;
     }
-    .controls {
+    .touch-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto 1.25fr;
+      gap: 8px;
       margin-top: 10px;
-      font-size: 0.9rem;
+      user-select: none;
+      touch-action: none;
+    }
+    .pad-btn {
+      background: #fff;
+      color: #16161a;
+      border: 3px solid #16161a;
+      box-shadow: 4px 4px 0 #16161a;
+      padding: 14px 8px;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .pad-btn:active, .pad-btn.active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 #16161a;
+      background: #ffe66d;
+    }
+    .pad-jump { background: #a8dadc; }
+    .pad-paw { background: #e63946; color: #fff; }
+    .controls-footer {
+      margin-top: 8px;
+      font-size: 0.8rem;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
-    button {
-      background: #e63946;
-      color: #fff;
-      border: 3px solid #16161a;
-      box-shadow: 3px 3px 0 #16161a;
-      padding: 6px 12px;
+    .restart-btn {
+      background: #16161a;
+      color: #f3ead8;
+      border: 2px solid #16161a;
+      padding: 5px 10px;
+      font-family: inherit;
       font-weight: 900;
       cursor: pointer;
     }
     #errBox {
-      margin-top: 8px;
+      margin-top: 6px;
       color: #9b1c1c;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       display: none;
     }
@@ -77,15 +108,24 @@
 <body>
   <div class="comic-frame">
     <div class="hud">
-      <div class="badge">🐾 ¡PAW! VIÑETA GATUNA</div>
+      <div class="badge">🐾 ¡PAW!</div>
       <div class="badge" id="scoreEl">PUNTOS: 0</div>
       <div class="badge" id="livesEl">VIDAS: 3</div>
     </div>
+
     <canvas id="game" width="880" height="460"></canvas>
     <div id="errBox"></div>
-    <div class="controls">
-      <span><b>A/D</b> o <b>←/→</b>: Mover · <b>W/↑</b>: Saltar · <b>Espacio / Clic</b>: ¡Zarpazo!</span>
-      <button id="restartBtn" type="button">Reiniciar viñeta</button>
+
+    <div class="touch-controls" aria-label="Controles del juego">
+      <button class="pad-btn" id="btnLeft" type="button">◀</button>
+      <button class="pad-btn" id="btnRight" type="button">▶</button>
+      <button class="pad-btn pad-jump" id="btnJump" type="button">SALTO</button>
+      <button class="pad-btn pad-paw" id="btnPaw" type="button">¡PAW!</button>
+    </div>
+
+    <div class="controls-footer">
+      <span>Móvil: botones · PC: A/D o flechas, W/↑, Espacio/Clic</span>
+      <button class="restart-btn" id="restartBtn" type="button">Reiniciar</button>
     </div>
   </div>
 
@@ -127,7 +167,9 @@
     gctx.putImageData(imgData, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
+    const input = { left: false, right: false, jumpPressed: false };
     const keys = {};
+
     window.addEventListener("keydown", (e) => {
       keys[e.code] = true;
       if (e.code === "Space") {
@@ -136,7 +178,52 @@
       }
     });
     window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-    canvas.addEventListener("mousedown", triggerPaw);
+
+    function bindHoldButton(el, prop) {
+      const press = (e) => {
+        e.preventDefault();
+        input[prop] = true;
+        el.classList.add("active");
+      };
+      const release = (e) => {
+        e.preventDefault();
+        input[prop] = false;
+        el.classList.remove("active");
+      };
+      el.addEventListener("pointerdown", press);
+      el.addEventListener("pointerup", release);
+      el.addEventListener("pointercancel", release);
+      el.addEventListener("pointerleave", release);
+    }
+
+    bindHoldButton(document.getElementById("btnLeft"), "left");
+    bindHoldButton(document.getElementById("btnRight"), "right");
+
+    const btnJump = document.getElementById("btnJump");
+    btnJump.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      input.jumpPressed = true;
+      btnJump.classList.add("active");
+    });
+    const releaseJump = () => btnJump.classList.remove("active");
+    btnJump.addEventListener("pointerup", releaseJump);
+    btnJump.addEventListener("pointercancel", releaseJump);
+    btnJump.addEventListener("pointerleave", releaseJump);
+
+    const btnPaw = document.getElementById("btnPaw");
+    btnPaw.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      btnPaw.classList.add("active");
+      triggerPaw();
+    });
+    const releasePaw = () => btnPaw.classList.remove("active");
+    btnPaw.addEventListener("pointerup", releasePaw);
+    btnPaw.addEventListener("pointercancel", releasePaw);
+    btnPaw.addEventListener("pointerleave", releasePaw);
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse") triggerPaw();
+    });
 
     const panels = [
       { x: 18, y: 18, w: 415, h: 424 },
@@ -163,7 +250,10 @@
     }
 
     function triggerPaw() {
-      if (state.gameOver) return;
+      if (state.gameOver) {
+        resetGame();
+        return;
+      }
       const c = state.cat;
       if (c.pawTimer > 0) return;
       c.pawTimer = 14;
@@ -173,7 +263,7 @@
       const hitX = c.facing === 1 ? c.x + c.w : c.x - 42;
       for (let i = state.targets.length - 1; i >= 0; i--) {
         const t = state.targets[i];
-        if (hitX < t.x + t.w + 12 && hitX + 42 > t.x - 12 && Math.abs(t.y - c.y) < 52) {
+        if (hitX < t.x + t.w + 14 && hitX + 44 > t.x - 14 && Math.abs(t.y - c.y) < 56) {
           state.targets.splice(i, 1);
           state.score += 10;
           scoreEl.textContent = "PUNTOS: " + state.score;
@@ -190,7 +280,7 @@
         y: 356,
         w: 34,
         h: 34,
-        vx: (fromRight ? -1 : 1) * (2.3 + Math.random() * 2.2),
+        vx: (fromRight ? -1 : 1) * (2.2 + Math.random() * 2.0),
         kind: Math.random() > 0.5 ? "mug" : "bot"
       });
     }
@@ -217,12 +307,17 @@
       if (state.gameOver) return;
       const c = state.cat;
 
-      if (keys["KeyA"] || keys["ArrowLeft"]) { c.vx = -5.4; c.facing = -1; }
-      else if (keys["KeyD"] || keys["ArrowRight"]) { c.vx = 5.4; c.facing = 1; }
+      const goLeft = input.left || keys["KeyA"] || keys["ArrowLeft"];
+      const goRight = input.right || keys["KeyD"] || keys["ArrowRight"];
+      const jumpKey = input.jumpPressed || keys["KeyW"] || keys["ArrowUp"];
+      input.jumpPressed = false;
+
+      if (goLeft) { c.vx = -5.6; c.facing = -1; }
+      else if (goRight) { c.vx = 5.6; c.facing = 1; }
       else { c.vx = 0; }
 
-      if ((keys["KeyW"] || keys["ArrowUp"]) && c.onGround) {
-        c.vy = -12.5;
+      if (jumpKey && c.onGround) {
+        c.vy = -12.6;
         c.onGround = false;
         addBubble(c.x, c.y - 20, "¡BOING!", "#fff");
       }
@@ -244,7 +339,7 @@
       if (state.shake > 0) state.shake *= 0.85;
 
       state.spawnTimer++;
-      if (state.spawnTimer > 70) {
+      if (state.spawnTimer > 74) {
         state.spawnTimer = 0;
         spawnTarget();
       }
@@ -337,7 +432,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Piquito de bocadillo
       ctx.beginPath();
       ctx.moveTo(x + 12, y + h);
       ctx.lineTo(x + 22, y + h);
@@ -397,9 +491,9 @@
         ctx.fillStyle = "rgba(22, 22, 26, 0.72)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         drawBubble({
-          x: canvas.width / 2 - 110,
+          x: canvas.width / 2 - 115,
           y: canvas.height / 2 - 30,
-          text: "¡FIN DE VIÑETA!",
+          text: "¡PULSA ¡PAW! PARA REINTENTAR",
           color: "#ff595e"
         });
       }
@@ -416,7 +510,7 @@
       requestAnimationFrame(loop);
     }
 
-    drawBubble({ x: 60, y: 55, text: "¡DALE AL ZRPAZO!", color: "#ffe66d" });
+    drawBubble({ x: 60, y: 55, text: "¡DALE AL ¡PAW!", color: "#ffe66d" });
     loop();
   </script>
 </body>
