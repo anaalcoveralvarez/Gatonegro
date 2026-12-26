@@ -49,6 +49,7 @@
     }
     .modal.open { display: flex; }
     .modal h2 { font-size: 0.95rem; text-transform: uppercase; border-bottom: 3px solid #16161a; padding-bottom: 6px; }
+    .modal-meta { font-size: 0.74rem; font-weight: 900; background: #f3ead8; border: 2px solid #16161a; padding: 5px 8px; }
     .letter-card { background: #ffe66d; border: 2px solid #16161a; padding: 8px 10px; font-size: 0.8rem; line-height: 1.35; margin-bottom: 6px; }
     .letter-card.locked { background: #e9ecef; color: #6c757d; }
     .map-grid {
@@ -67,19 +68,52 @@
       padding: 6px 10px; font-family: inherit; font-size: 0.72rem; font-weight: 900; cursor: pointer;
     }
     .modal-btn.alt { background: #ffe66d; color: #16161a; }
+
+    /* Botones tipo pegatina / cómic recortado */
     .pads {
-      display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.15fr; gap: 6px;
-      user-select: none; touch-action: none;
+      display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.18fr; gap: 7px;
+      user-select: none; touch-action: none; padding: 2px 2px 0;
     }
     .btn {
-      background: #fff; color: #16161a; border: 3px solid #16161a;
-      box-shadow: 3px 3px 0 #16161a; padding: 14px 2px;
-      font-family: inherit; font-size: 0.98rem; font-weight: 900; touch-action: none;
+      position: relative;
+      background: #fffdf7; color: #16161a;
+      border: 3px solid #16161a;
+      border-radius: 16px 13px 18px 14px;
+      box-shadow: 0 0 0 3px #fffdf7, 0 4px 0 3px #16161a;
+      padding: 13px 2px;
+      font-family: inherit; font-size: 0.96rem; font-weight: 900; touch-action: none;
+      transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease;
     }
-    .btn.active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #16161a; background: #ffe66d; }
-    .btn-jump { background: #a8dadc; font-size: 0.82rem; }
-    .btn-miau { background: #ffe66d; font-size: 0.82rem; }
-    .btn-crash { background: #e63946; color: #fff; font-size: 0.8rem; }
+    .btn::after {
+      content: "";
+      position: absolute; top: 4px; left: 8px; width: 12px; height: 5px;
+      border-radius: 999px; background: rgba(255,255,255,0.75);
+      transform: rotate(-10deg); pointer-events: none;
+    }
+    .btn:nth-child(odd) { transform: rotate(-1.2deg); }
+    .btn:nth-child(even) { transform: rotate(1.1deg); border-radius: 13px 18px 14px 16px; }
+    .btn.active {
+      transform: translateY(3px) rotate(0deg) scale(0.97);
+      box-shadow: 0 0 0 3px #ffe66d, 0 1px 0 3px #16161a;
+      background: #ffe66d;
+    }
+    .btn-jump {
+      background: #a8dadc; font-size: 0.78rem;
+      box-shadow: 0 0 0 3px #fffdf7, 0 4px 0 3px #16161a;
+    }
+    .btn-miau {
+      background: #ffe66d; font-size: 0.78rem;
+      box-shadow: 0 0 0 3px #fffdf7, 0 4px 0 3px #16161a;
+    }
+    .btn-crash {
+      background: #e63946; color: #fff; font-size: 0.76rem;
+      border-radius: 18px 12px 16px 14px;
+      box-shadow: 0 0 0 3px #fffdf7, 0 4px 0 3px #16161a;
+    }
+    .btn-crash.active {
+      background: #ff6b6b;
+      box-shadow: 0 0 0 3px #ffe66d, 0 1px 0 3px #16161a;
+    }
   </style>
 </head>
 <body>
@@ -106,6 +140,7 @@
       <canvas id="game" width="420" height="680"></canvas>
       <section class="modal" id="lettersModal" aria-label="Cartas y mapa de 50 viñetas">
         <h2>Cartas y Mapa (50 Viñetas)</h2>
+        <div class="modal-meta" id="stampSummary">Sellos limpios: 0/50</div>
         <div id="lettersList"></div>
         <div class="map-grid" id="mapGrid"></div>
         <div class="modal-actions">
@@ -134,6 +169,7 @@
     const gemEl = document.getElementById("gemEl");
     const lettersBtn = document.getElementById("lettersBtn");
     const lettersModal = document.getElementById("lettersModal");
+    const stampSummary = document.getElementById("stampSummary");
     const lettersList = document.getElementById("lettersList");
     const mapGrid = document.getElementById("mapGrid");
     const spinModeBtn = document.getElementById("spinModeBtn");
@@ -158,6 +194,7 @@
     // --- Web Audio API: SFX con margen + Hilo musical lo-fi con ducking ---
     let audioCtx = null, sfxEnabled = true, tiririTimer = null;
     let bgmEnabled = true, bgmTimer = null, bgmStep = 0, bgmGain = null;
+    const BGM_BASE_GAIN = 0.09;
 
     const CHAPTER_CHORDS = [
       [261.63, 329.63, 392.00, 493.88], // Cmaj7
@@ -179,19 +216,19 @@
     function ensureBgmBus(ac) {
       if (!bgmGain) {
         bgmGain = ac.createGain();
-        bgmGain.gain.value = 0.04;
+        bgmGain.gain.value = BGM_BASE_GAIN;
         bgmGain.connect(ac.destination);
       }
       return bgmGain;
     }
 
-    function duckBgm(amount = 0.012, ms = 360) {
+    function duckBgm(amount = 0.025, ms = 360) {
       const ac = audioCtx;
       if (!ac || !bgmGain || !bgmEnabled) return;
       const now = ac.currentTime;
       bgmGain.gain.cancelScheduledValues(now);
       bgmGain.gain.setTargetAtTime(amount, now, 0.03);
-      bgmGain.gain.setTargetAtTime(0.04, now + ms / 1000, 0.18);
+      bgmGain.gain.setTargetAtTime(BGM_BASE_GAIN, now + ms / 1000, 0.18);
     }
 
     function tickBgm() {
@@ -224,7 +261,7 @@
     }
 
     function playMiau() {
-      duckBgm(0.012, 340);
+      duckBgm(0.025, 340);
       if (!sfxEnabled) return;
       const ac = ensureAudio(); if (!ac) return;
       const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
@@ -239,7 +276,7 @@
     }
 
     function playCrash() {
-      duckBgm(0.01, 300);
+      duckBgm(0.022, 300);
       if (!sfxEnabled) return;
       const ac = ensureAudio(); if (!ac) return;
       const now = ac.currentTime, len = Math.floor(ac.sampleRate * 0.17);
@@ -299,7 +336,7 @@
       if (tiririTimer) clearTimeout(tiririTimer);
       tiririTimer = setTimeout(() => {
         tiririTimer = null;
-        duckBgm(0.015, 420);
+        duckBgm(0.025, 420);
         if (!sfxEnabled) return;
         const ac = ensureAudio(); if (!ac) return;
         const now = ac.currentTime;
@@ -324,7 +361,7 @@
       bgmBtn.textContent = bgmEnabled ? "BGM ON" : "BGM OFF";
       if (bgmEnabled) {
         const ac = ensureAudio();
-        if (ac) ensureBgmBus(ac).gain.setValueAtTime(0.04, ac.currentTime);
+        if (ac) ensureBgmBus(ac).gain.setValueAtTime(BGM_BASE_GAIN, ac.currentTime);
         startBgmLoop();
         tickBgm();
       } else if (audioCtx && bgmGain) {
@@ -333,11 +370,11 @@
     });
 
     const CHAPTERS = [
-      { name: "Azotea de los Recados",  bg: "#f7efe0", plat: "#7f5539", leaf: "#d4a373", wind: 0.35 },
-      { name: "Patio de la Colada",     bg: "#eef4f8", plat: "#5c677d", leaf: "#a8dadc", wind: 0.15 },
-      { name: "Plaza del Pan",          bg: "#fdf0d5", plat: "#9c6644", leaf: "#f4a261", wind: -0.1 },
-      { name: "Calle de las Linternas", bg: "#e9e4f0", plat: "#4a4e69", leaf: "#ffb703", wind: 0.2 },
-      { name: "Jardín del Porche",      bg: "#f2f7ec", plat: "#588157", leaf: "#74c69d", wind: -0.25 }
+      { name: "Azotea de los Recados",  bg: "#f7efe0", plat: "#7f5539", leaf: "#d4a373", wind: 0.35, tint: "rgba(255,255,255,0)" },
+      { name: "Patio de la Colada",     bg: "#eef4f8", plat: "#5c677d", leaf: "#a8dadc", wind: 0.15, tint: "rgba(210,235,255,0.08)" },
+      { name: "Plaza del Pan",          bg: "#fdf0d5", plat: "#9c6644", leaf: "#f4a261", wind: -0.1, tint: "rgba(255,220,150,0.09)" },
+      { name: "Calle de las Linternas", bg: "#e9e4f0", plat: "#4a4e69", leaf: "#ffb703", wind: 0.2,  tint: "rgba(65,55,115,0.16)" },
+      { name: "Jardín del Porche",      bg: "#f2f7ec", plat: "#588157", leaf: "#74c69d", wind: -0.25, tint: "rgba(255,235,175,0.14)" }
     ];
 
     const NPC_CATALOG = [
@@ -473,7 +510,7 @@
 
       return {
         num: index + 1, title: `${ch.name} · ${index + 1}`,
-        bg: ch.bg, platColor: ch.plat, leaf: ch.leaf, wind: ch.wind,
+        bg: ch.bg, platColor: ch.plat, leaf: ch.leaf, wind: ch.wind, tint: ch.tint,
         mode, stealth, exitSide, npcKind,
         npc: { name: npcName, x: baseNpcX, baseX: baseNpcX, y: baseNpcY, patrolRange, color: npcColor, talk: npcTalk },
         platforms, bells, portals, topBlocks, keys, cages, loot,
@@ -512,12 +549,13 @@
     gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const SAVE_KEY = "carta_porche_50_v6";
+    const SAVE_KEY = "carta_porche_50_v7";
     const exitBadgeRect = { x: canvas.width - 88, y: floorY - 42, w: 72, h: 28 };
 
     function makeProgress() {
       return pages.map(() => ({
-        talked: false, bellsHit: [], tpUsed: false, topBroken: 0,
+        talked: false, miauCount: 0, stealthBroken: false,
+        bellsHit: [], tpUsed: false, topBroken: 0,
         keysUnlocked: [], keysGot: [], cagesOpen: 0,
         lootGot: false, letterGot: false, done: false
       }));
@@ -531,12 +569,13 @@
     };
 
     function getTotals() {
-      let fish = 0, gems = 0, letters = 0;
+      let fish = 0, gems = 0, letters = 0, cleanStamps = 0;
       state.progress.forEach((pr, idx) => {
         if (pr.lootGot) { if (pages[idx].loot.type === "fish") fish++; else gems++; }
         if (pr.letterGot) letters++;
+        if (pr.done && !pr.stealthBroken) cleanStamps++;
       });
-      return { fish, gems, letters };
+      return { fish, gems, letters, cleanStamps };
     }
 
     function saveState() {
@@ -599,6 +638,8 @@
     }
 
     function renderModal() {
+      const t = getTotals();
+      stampSummary.textContent = `Sellos limpios: ${t.cleanStamps}/${TOTAL_PAGES} · Peces: ${t.fish} · Gemas: ${t.gems}`;
       lettersList.innerHTML = LETTER_PAGES.map((pg, i) => {
         const unlocked = state.progress[pg]?.letterGot;
         return `<div class="letter-card ${unlocked ? "" : "locked"}">${unlocked ? LETTER_TEXTS[i] : `Fragmento ${i + 1} · Completa la página ${pg + 1}`}</div>`;
@@ -670,13 +711,24 @@
       e.preventDefault(); btnMiau.classList.add("active");
       ensureAudio(); startBgmLoop();
       playMiau();
-      const c = state.cat, p = pages[state.pageIdx];
+      const c = state.cat, p = pages[state.pageIdx], pr = state.progress[state.pageIdx];
       c.blush = 36;
       addBubble(c.x, c.y - 52, "¡MIAU!", "#ffe66d");
       if (Math.hypot(c.x - p.npc.x, c.y - (p.npc.y - 36)) < 190) {
-        state.progress[state.pageIdx].talked = true;
-        state.dialogue = `${p.npc.name}: "${p.npc.talk}"`;
-        addBubble(p.npc.x - 42, p.npc.y - 118, "¡TE OIGO!", "#fff");
+        pr.miauCount++;
+        if (!pr.talked) {
+          pr.talked = true;
+          state.dialogue = `${p.npc.name}: "${p.npc.talk}"`;
+          addBubble(p.npc.x - 42, p.npc.y - 118, "¡TE OIGO!", "#fff");
+        } else {
+          const extra = p.stealth
+            ? "Ronroneo: si no usas CRASH! cerca, guardas el sello limpio."
+            : pr.lootGot
+              ? "Ronroneo: ya tienes el detalle de esta viñeta."
+              : "Ronroneo: echa un ojo a las repisas por si queda un 🐟 o 💎.";
+          state.dialogue = `${p.npc.name}: "${extra}"`;
+          addBubble(p.npc.x - 36, p.npc.y - 118, "♥", "#ffe66d");
+        }
         checkDone();
       }
     });
@@ -689,10 +741,12 @@
       const c = state.cat, p = pages[state.pageIdx], pr = state.progress[state.pageIdx];
       if (c.paw > 0) return;
       c.paw = 14;
+      try { navigator.vibrate?.(12); } catch (_) {}
       addBubble(c.x + c.facing * 24, c.y - 52, "CRASH!", "#ff595e");
 
       if (p.stealth && Math.hypot(c.x - p.npc.x, c.y - (p.npc.y - 36)) < 130) {
         pr.talked = false;
+        pr.stealthBroken = true;
         state.shake = 10;
         addBubble(54, 330, "¡SIGILO ROTO! USA MIAU", "#ff595e");
         playCrash(); updateHud(); return;
@@ -1048,6 +1102,7 @@
 
       ctx.fillStyle = "#efe4ce"; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = p.bg; ctx.fillRect(12, 166, canvas.width - 24, 502);
+      if (p.tint) { ctx.fillStyle = p.tint; ctx.fillRect(12, 166, canvas.width - 24, 502); }
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4; ctx.strokeRect(12, 166, canvas.width - 24, 502);
 
       ctx.fillStyle = p.leaf;
