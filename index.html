@@ -29,7 +29,7 @@
     .badge-btn { cursor: pointer; background: #fff3b0; }
     .btn-mini {
       background: #16161a; color: #f3ead8; border: 2px solid #16161a;
-      padding: 2px 6px; font-family: inherit; font-size: 0.68rem; font-weight: 900; cursor: pointer;
+      padding: 2px 6px; font-family: inherit; font-size: 0.65rem; font-weight: 900; cursor: pointer;
     }
     .stage {
       position: relative; min-height: 0; background: #f3ead8; border: 4px solid #16161a;
@@ -89,6 +89,7 @@
       <span class="badge badge-step" id="stepEl">1·MIAU</span>
       <button class="btn-mini" id="capBtn" type="button">CAP 1</button>
       <button class="btn-mini" id="soundBtn" type="button">SFX ON</button>
+      <button class="btn-mini" id="bgmBtn" type="button">BGM ON</button>
       <button class="btn-mini" id="prevBtn" type="button">◀</button>
       <button class="btn-mini" id="resetBtn" type="button">Reset</button>
     </header>
@@ -138,6 +139,7 @@
     const spinModeBtn = document.getElementById("spinModeBtn");
     const closeLettersBtn = document.getElementById("closeLettersBtn");
     const soundBtn = document.getElementById("soundBtn");
+    const bgmBtn = document.getElementById("bgmBtn");
     const prevBtn = document.getElementById("prevBtn");
     const resetBtn = document.getElementById("resetBtn");
 
@@ -153,11 +155,19 @@
     ];
     const SPIN_MODES = ["Normal", "Brisa", "Coleccionista"];
 
-    // --- Web Audio API con margen para tirirí ---
+    // --- Web Audio API: SFX con margen + Hilo musical lo-fi con ducking ---
     let audioCtx = null, sfxEnabled = true, tiririTimer = null;
+    let bgmEnabled = true, bgmTimer = null, bgmStep = 0, bgmGain = null;
+
+    const CHAPTER_CHORDS = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 349.23], // Fmaj7
+      [196.00, 246.94, 293.66, 392.00]  // G6
+    ];
 
     function ensureAudio() {
-      if (!sfxEnabled) return null;
+      if (!sfxEnabled && !bgmEnabled) return null;
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (Ctx) audioCtx = new Ctx();
@@ -166,7 +176,56 @@
       return audioCtx;
     }
 
+    function ensureBgmBus(ac) {
+      if (!bgmGain) {
+        bgmGain = ac.createGain();
+        bgmGain.gain.value = 0.04;
+        bgmGain.connect(ac.destination);
+      }
+      return bgmGain;
+    }
+
+    function duckBgm(amount = 0.012, ms = 360) {
+      const ac = audioCtx;
+      if (!ac || !bgmGain || !bgmEnabled) return;
+      const now = ac.currentTime;
+      bgmGain.gain.cancelScheduledValues(now);
+      bgmGain.gain.setTargetAtTime(amount, now, 0.03);
+      bgmGain.gain.setTargetAtTime(0.04, now + ms / 1000, 0.18);
+    }
+
+    function tickBgm() {
+      if (!bgmEnabled) return;
+      const ac = ensureAudio();
+      if (!ac) return;
+      const bus = ensureBgmBus(ac);
+      const chIdx = Math.min(4, Math.floor(state.pageIdx / 10));
+      const chord = CHAPTER_CHORDS[(Math.floor(bgmStep / 4) + chIdx) % CHAPTER_CHORDS.length];
+      const note = chord[bgmStep % chord.length] * (chIdx === 3 ? 0.5 : 1);
+
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const env = ac.createGain();
+      osc.type = chIdx === 4 ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(note, now);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.65, now + 0.05);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+      osc.connect(env);
+      env.connect(bus);
+      osc.start(now);
+      osc.stop(now + 1.0);
+      bgmStep++;
+    }
+
+    function startBgmLoop() {
+      if (bgmTimer) return;
+      bgmTimer = setInterval(tickBgm, 760);
+    }
+
     function playMiau() {
+      duckBgm(0.012, 340);
+      if (!sfxEnabled) return;
       const ac = ensureAudio(); if (!ac) return;
       const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
       osc.type = "triangle";
@@ -180,6 +239,8 @@
     }
 
     function playCrash() {
+      duckBgm(0.01, 300);
+      if (!sfxEnabled) return;
       const ac = ensureAudio(); if (!ac) return;
       const now = ac.currentTime, len = Math.floor(ac.sampleRate * 0.17);
       const buf = ac.createBuffer(1, len, ac.sampleRate), data = buf.getChannelData(0);
@@ -195,6 +256,7 @@
     }
 
     function playTp() {
+      if (!sfxEnabled) return;
       const ac = ensureAudio(); if (!ac) return;
       const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
       osc.type = "sine"; osc.frequency.setValueAtTime(280, now); osc.frequency.exponentialRampToValueAtTime(1180, now + 0.19);
@@ -203,6 +265,7 @@
     }
 
     function playBell(idx = 0) {
+      if (!sfxEnabled) return;
       const ac = ensureAudio(); if (!ac) return;
       const now = ac.currentTime, freqs = [659.25, 783.99, 987.77];
       const osc = ac.createOscillator(), gain = ac.createGain();
@@ -212,6 +275,7 @@
     }
 
     function playKey() {
+      if (!sfxEnabled) return;
       const ac = ensureAudio(); if (!ac) return;
       const now = ac.currentTime;
       [880, 1318.5].forEach((freq, i) => {
@@ -223,6 +287,7 @@
     }
 
     function playJump() {
+      if (!sfxEnabled) return;
       const ac = ensureAudio(); if (!ac) return;
       const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
       osc.type = "sine"; osc.frequency.setValueAtTime(240, now); osc.frequency.exponentialRampToValueAtTime(490, now + 0.11);
@@ -234,6 +299,8 @@
       if (tiririTimer) clearTimeout(tiririTimer);
       tiririTimer = setTimeout(() => {
         tiririTimer = null;
+        duckBgm(0.015, 420);
+        if (!sfxEnabled) return;
         const ac = ensureAudio(); if (!ac) return;
         const now = ac.currentTime;
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
@@ -249,7 +316,20 @@
     soundBtn.addEventListener("click", () => {
       sfxEnabled = !sfxEnabled;
       soundBtn.textContent = sfxEnabled ? "SFX ON" : "SFX OFF";
-      if (sfxEnabled) { ensureAudio(); playKey(); }
+      if (sfxEnabled) { ensureAudio(); startBgmLoop(); playKey(); }
+    });
+
+    bgmBtn.addEventListener("click", () => {
+      bgmEnabled = !bgmEnabled;
+      bgmBtn.textContent = bgmEnabled ? "BGM ON" : "BGM OFF";
+      if (bgmEnabled) {
+        const ac = ensureAudio();
+        if (ac) ensureBgmBus(ac).gain.setValueAtTime(0.04, ac.currentTime);
+        startBgmLoop();
+        tickBgm();
+      } else if (audioCtx && bgmGain) {
+        bgmGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+      }
     });
 
     const CHAPTERS = [
@@ -360,7 +440,6 @@
         ...pl, fragile: mode === "fragile" && i > 0
       }));
 
-      // Posiciones variadas para NPCs (suelo, repisa o paseo)
       const npcOnShelf = index % 5 === 2 && index !== 49;
       const baseNpcX = index % 7 === 6 ? 112 : (index % 4 === 1 ? 286 : 332);
       const baseNpcY = npcOnShelf ? platforms[platforms.length - 1].y : floorY;
@@ -433,7 +512,7 @@
     gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const SAVE_KEY = "carta_porche_50_v5";
+    const SAVE_KEY = "carta_porche_50_v6";
     const exitBadgeRect = { x: canvas.width - 88, y: floorY - 42, w: 72, h: 28 };
 
     function makeProgress() {
@@ -575,7 +654,7 @@
     const input = { left: false, right: false, jump: false };
     function hold(id, prop) {
       const el = document.getElementById(id);
-      const down = (e) => { e.preventDefault(); ensureAudio(); input[prop] = true; el.classList.add("active"); };
+      const down = (e) => { e.preventDefault(); ensureAudio(); startBgmLoop(); input[prop] = true; el.classList.add("active"); };
       const up = (e) => { e.preventDefault(); input[prop] = false; el.classList.remove("active"); };
       el.addEventListener("pointerdown", down);
       ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, up));
@@ -583,12 +662,13 @@
     hold("btnLeft", "left"); hold("btnRight", "right");
 
     const btnJump = document.getElementById("btnJump");
-    btnJump.addEventListener("pointerdown", (e) => { e.preventDefault(); ensureAudio(); input.jump = true; btnJump.classList.add("active"); });
+    btnJump.addEventListener("pointerdown", (e) => { e.preventDefault(); ensureAudio(); startBgmLoop(); input.jump = true; btnJump.classList.add("active"); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btnJump.addEventListener(ev, () => btnJump.classList.remove("active")));
 
     const btnMiau = document.getElementById("btnMiau");
     btnMiau.addEventListener("pointerdown", (e) => {
       e.preventDefault(); btnMiau.classList.add("active");
+      ensureAudio(); startBgmLoop();
       playMiau();
       const c = state.cat, p = pages[state.pageIdx];
       c.blush = 36;
@@ -605,6 +685,7 @@
     const btnCrash = document.getElementById("btnCrash");
     btnCrash.addEventListener("pointerdown", (e) => {
       e.preventDefault(); btnCrash.classList.add("active");
+      ensureAudio(); startBgmLoop();
       const c = state.cat, p = pages[state.pageIdx], pr = state.progress[state.pageIdx];
       if (c.paw > 0) return;
       c.paw = 14;
@@ -674,7 +755,6 @@
       const c = state.cat, p = pages[state.pageIdx], pr = state.progress[state.pageIdx];
       if (state.tpCooldown > 0) state.tpCooldown--;
 
-      // NPC paseo suave
       if (p.npc.patrolRange > 0) {
         p.npc.x = p.npc.baseX + Math.sin(state.tick * 0.025) * p.npc.patrolRange;
       }
