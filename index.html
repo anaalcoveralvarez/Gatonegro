@@ -18,14 +18,14 @@
       padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
     }
     .hud {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 5px;
       background: #f3ead8; border: 3px solid #16161a; box-shadow: 4px 4px 0 #16161a;
-      padding: 6px 8px; font-weight: 900; font-size: 0.78rem; text-transform: uppercase;
+      padding: 6px 7px; font-weight: 900; font-size: 0.74rem; text-transform: uppercase;
     }
-    .badge { background: #fff; border: 2px solid #16161a; padding: 2px 7px; white-space: nowrap; }
+    .badge { background: #fff; border: 2px solid #16161a; padding: 2px 6px; white-space: nowrap; }
     .btn-mini {
       background: #16161a; color: #f3ead8; border: 2px solid #16161a;
-      padding: 2px 7px; font-family: inherit; font-size: 0.72rem; font-weight: 900; cursor: pointer;
+      padding: 2px 6px; font-family: inherit; font-size: 0.7rem; font-weight: 900; cursor: pointer;
     }
     .stage {
       min-height: 0; background: #f3ead8; border: 4px solid #16161a;
@@ -55,7 +55,8 @@
     <header class="hud">
       <span class="badge" id="pageEl">PÁG 1/8</span>
       <span class="badge" id="questEl">MISIÓN: 0/1</span>
-      <button class="btn-mini" id="prevBtn" type="button">◀ Pág</button>
+      <button class="btn-mini" id="prevBtn" type="button">◀</button>
+      <button class="btn-mini" id="nextBtn" type="button">▶</button>
       <button class="btn-mini" id="resetBtn" type="button">Reset</button>
     </header>
 
@@ -78,6 +79,7 @@
     const pageEl = document.getElementById("pageEl");
     const questEl = document.getElementById("questEl");
     const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
     const resetBtn = document.getElementById("resetBtn");
 
     const pages = [
@@ -85,55 +87,55 @@
         title: "El Tejado Mudo",
         bg: "#f7efe0",
         npc: { name: "Don Palomo", x: 315, color: "#8d99ae", talkDone: "Cooorru... ¡El viento se llevó el ¡PAW! de esta caja!" },
-        narration: "Ceniza despierta sin sonido. Los bocadillos están vacíos. Habla con Don Palomo (MIAU) y rompe la caja.",
+        narration: "Ceniza despierta sin sonido. Habla con Don Palomo (MIAU) y rompe la caja.",
         goalType: "smash", goalCount: 1, blocks: 1,
-        reward: "¡Recuperaste el eco del tejado! Pasa a la derecha ▶"
+        reward: "¡Recuperaste el eco del tejado! Ve a la derecha ▶"
       },
       {
         title: "La Chimenea de Tinta",
         bg: "#ece4d5",
         npc: { name: "Búho Borrón", x: 320, color: "#6d597a", talkDone: "Uhuu... dos grumos de tinta tapan el margen. ¡Hazlos CRASH!" },
-        narration: "El humo huele a imprenta vieja. Búho Borrón vigila las sombras desde la cornisa.",
+        narration: "El humo huele a imprenta vieja. Búho Borrón vigila las sombras.",
         goalType: "smash", goalCount: 2, blocks: 2,
-        reward: "¡Tinta limpia! La siguiente página ya tiene borde."
+        reward: "¡Tinta limpia! Sigue a la derecha."
       },
       {
         title: "Patio de las Tazas",
         bg: "#f5ead6",
-        npc: { name: "Doña Tetera", x: 312, color: "#e07a5f", talkDone: "¡Qué desorden! Saluda con MIAU y despeja 3 piezas rebeldes." },
-        narration: "Entre macetas y porcelana, Ceniza camina con sigilo. Cada golpe suena como un capítulo nuevo.",
+        npc: { name: "Doña Tetera", x: 312, color: "#e07a5f", talkDone: "¡Qué desorden! Saluda con MIAU y despeja 3 piezas." },
+        narration: "Entre macetas y porcelana, Ceniza camina con sigilo.",
         goalType: "smash", goalCount: 3, blocks: 3,
         reward: "¡Porcelana en orden! El patio vuelve a sonar."
       },
       {
         title: "Callejón del Eco",
         bg: "#e5decb",
-        npc: { name: "Cuervo Letra", x: 325, color: "#3d405b", talkDone: "Kraa... si dices MIAU cerca de mí, devuelvo las vocales." },
-        narration: "Las paredes repiten sílabas a medias. Un buen maullido despierta la tipografía.",
+        npc: { name: "Cuervo Letra", x: 325, color: "#3d405b", talkDone: "Kraa... di MIAU cerca de mí y rompe 2 bloques." },
+        narration: "Las paredes repiten sílabas a medias. Un maullido despierta la letra.",
         goalType: "talkAndSmash", goalCount: 2, blocks: 2,
-        reward: "¡Las letras regresaron! Sigue hacia la derecha."
+        reward: "¡Las letras regresaron! Avanza a la derecha."
       },
       {
         title: "Azotea del Reloj",
         bg: "#f2e7d2",
         npc: { name: "Ratón Tic", x: 318, color: "#b5838d", talkDone: "¡Tic-tac! Dos engranajes trabados frenan la viñeta." },
-        narration: "Arriba del todo, el tiempo se mueve a saltos. Ceniza olfatea el latón caliente.",
+        narration: "Arriba del todo, el tiempo se mueve a saltos.",
         goalType: "smash", goalCount: 2, blocks: 2,
         reward: "¡La viñeta avanza a su ritmo!"
       },
       {
         title: "Balcón de Viñetas",
         bg: "#f8f0e1",
-        npc: { name: "Gata Tinta", x: 316, color: "#2b2d36", talkDone: "Miau... ya casi llegamos a la imprenta. ¡Habla y rompe 1 bloque!" },
-        narration: "Otra gata oscura mira el horizonte dibujado. Por primera vez, el silencio no pesa.",
+        npc: { name: "Gata Tinta", x: 316, color: "#2b2d36", talkDone: "Miau... habla conmigo y rompe 1 bloque." },
+        narration: "Otra gata oscura mira el horizonte dibujado.",
         goalType: "talkAndSmash", goalCount: 1, blocks: 1,
         reward: "¡Dúo gatuno! La imprenta asoma a la derecha."
       },
       {
         title: "La Imprenta Dormida",
         bg: "#e9dfc8",
-        npc: { name: "Viejo Rodillo", x: 322, color: "#5c677d", talkDone: "Rodillos duros... ¡3 zarpazos y vuelve la tinta fresca!" },
-        narration: "Olor a papel recién cortado. Si Ceniza despierta las máquinas, el cómic volverá a latir.",
+        npc: { name: "Viejo Rodillo", x: 322, color: "#5c677d", talkDone: "Rodillos duros... ¡3 zarpazos y vuelve la tinta!" },
+        narration: "Olor a papel recién cortado.",
         goalType: "smash", goalCount: 3, blocks: 3,
         reward: "¡Rodillos en marcha! Última página por delante."
       },
@@ -141,9 +143,9 @@
         title: "La Última Viñeta",
         bg: "#fff6e5",
         npc: { name: "El Borrador", x: 320, color: "#e63946", talkDone: "Soy el final en blanco... ¡muéstrame tu ¡PAW! más fuerte!" },
-        narration: "Al fondo espera el Borrador Gris. No hace falta correr: solo decidir qué historia queda.",
+        narration: "Al fondo espera el Borrador Gris. Cierra la crónica.",
         goalType: "smash", goalCount: 1, blocks: 1,
-        reward: "¡HISTORIA COMPLETA! ¡PAW! devolvió el color a la ciudad."
+        reward: "¡HISTORIA COMPLETA! ¡PAW! devolvió el color."
       }
     ];
 
@@ -153,7 +155,6 @@
       else ctx.rect(x, y, w, h);
     }
 
-    // Grano de imprenta
     const grainCanvas = document.createElement("canvas");
     grainCanvas.width = 120; grainCanvas.height = 120;
     const gctx = grainCanvas.getContext("2d");
@@ -166,13 +167,14 @@
     gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const SAVE_KEY = "ceniza_comic_save_v1";
+    const SAVE_KEY = "ceniza_comic_save_v2";
     const floorY = 585;
 
     const state = {
       pageIdx: 0,
+      pageCooldown: 0,
       progress: pages.map(() => ({ talked: false, smashed: 0, done: false })),
-      cat: { x: 46, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0 },
+      cat: { x: 40, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0 },
       blocks: [],
       bubbles: [],
       dialogue: ""
@@ -186,8 +188,9 @@
 
     function loadPage(idx, fromLeft = true) {
       state.pageIdx = Math.max(0, Math.min(pages.length - 1, idx));
+      state.pageCooldown = 18;
       const p = pages[state.pageIdx];
-      state.cat.x = fromLeft ? 34 : canvas.width - 86;
+      state.cat.x = fromLeft ? 34 : canvas.width - 96;
       state.cat.y = floorY - state.cat.h;
       state.cat.vy = 0;
       state.cat.onGround = true;
@@ -195,11 +198,11 @@
       const pr = state.progress[state.pageIdx];
       const remaining = Math.max(0, p.blocks - pr.smashed);
       state.blocks = Array.from({ length: remaining }, (_, i) => ({
-        x: 165 + i * 54,
+        x: 150 + i * 48,
         y: floorY - 36,
         w: 36, h: 36
       }));
-      state.dialogue = p.npc.talkDone;
+      state.dialogue = pr.done ? p.reward : p.narration;
       updateHud();
       saveState();
     }
@@ -218,7 +221,7 @@
       const talkOk = p.goalType !== "talkAndSmash" || pr.talked;
       if (talkOk && pr.smashed >= p.goalCount && !pr.done) {
         pr.done = true;
-        addBubble(110, 320, "¡MISIÓN LISTA!", "#a8dadc");
+        addBubble(105, 320, "¡MISIÓN LISTA!", "#a8dadc");
         state.dialogue = p.reward;
         saveState();
       }
@@ -250,10 +253,10 @@
       const c = state.cat;
       const npc = pages[state.pageIdx].npc;
       addBubble(c.x, c.y - 52, "¡MIAU!", "#ffe66d");
-      if (Math.abs(c.x - npc.x) < 120) {
+      if (Math.abs(c.x - npc.x) < 145) {
         state.progress[state.pageIdx].talked = true;
         state.dialogue = `${npc.name}: "${npc.talkDone}"`;
-        addBubble(npc.x - 40, floorY - 115, "¡HOLA!", "#fff");
+        addBubble(npc.x - 45, floorY - 115, "¡HOLA!", "#fff");
         checkPageComplete();
       }
     });
@@ -269,7 +272,7 @@
 
       for (let i = state.blocks.length - 1; i >= 0; i--) {
         const b = state.blocks[i];
-        if (Math.abs(b.x - c.x) < 74 && Math.abs(b.y - c.y) < 74) {
+        if (Math.abs(b.x - c.x) < 82 && Math.abs(b.y - c.y) < 82) {
           state.blocks.splice(i, 1);
           state.progress[state.pageIdx].smashed++;
           addBubble(b.x - 16, b.y - 55, "¡CRASH!!!", "#ffe66d");
@@ -280,15 +283,17 @@
     ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btnPaw.addEventListener(ev, () => btnPaw.classList.remove("active")));
 
     prevBtn.addEventListener("click", () => loadPage(state.pageIdx - 1, false));
+    nextBtn.addEventListener("click", () => loadPage(state.pageIdx + 1, true));
     resetBtn.addEventListener("click", () => {
       state.progress = pages.map(() => ({ talked: false, smashed: 0, done: false }));
       loadPage(0, true);
     });
 
     function update() {
+      if (state.pageCooldown > 0) state.pageCooldown--;
       const c = state.cat;
-      if (input.left) { c.vx = -3.8; c.facing = -1; }
-      else if (input.right) { c.vx = 3.8; c.facing = 1; }
+      if (input.left) { c.vx = -4.2; c.facing = -1; }
+      else if (input.right) { c.vx = 4.2; c.facing = 1; }
       else { c.vx = 0; }
 
       if (input.jump && c.onGround) { c.vy = -12.6; c.onGround = false; }
@@ -300,7 +305,6 @@
 
       if (c.y >= floorY - c.h) { c.y = floorY - c.h; c.vy = 0; c.onGround = true; }
 
-      // Colisión suave con bloques (no mata, empuja un poco)
       for (const b of state.blocks) {
         if (c.x < b.x + b.w && c.x + c.w > b.x && c.y < b.y + b.h && c.y + c.h > b.y) {
           if (c.vx > 0) c.x = b.x - c.w;
@@ -308,14 +312,14 @@
         }
       }
 
-      // Pasar de página en los bordes
-      if (c.x + c.w >= canvas.width - 10 && state.pageIdx < pages.length - 1) {
-        loadPage(state.pageIdx + 1, true);
-      } else if (c.x <= 10 && state.pageIdx > 0) {
-        loadPage(state.pageIdx - 1, false);
-      } else {
-        c.x = Math.max(14, Math.min(canvas.width - 14 - c.w, c.x));
+      if (state.pageCooldown === 0) {
+        if (c.x + c.w >= canvas.width - 14 && state.pageIdx < pages.length - 1) {
+          loadPage(state.pageIdx + 1, true);
+        } else if (c.x <= 14 && state.pageIdx > 0) {
+          loadPage(state.pageIdx - 1, false);
+        }
       }
+      c.x = Math.max(14, Math.min(canvas.width - 14 - c.w, c.x));
 
       if (c.paw > 0) c.paw--;
       for (let i = state.bubbles.length - 1; i >= 0; i--) {
@@ -374,13 +378,21 @@
       ctx.restore();
     }
 
-    function drawNpc(npc) {
+    function drawNpc(npc, talked) {
       ctx.save();
-      const x = npc.x, y = floorY - 38;
+      const x = npc.x, y = floorY - 40;
       ctx.fillStyle = npc.color; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
-      drawBox(x - 18, y, 36, 38, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = "900 11px 'Trebuchet MS', sans-serif";
-      ctx.fillText("MIAU", x - 14, y - 8);
+      drawBox(x - 19, y, 38, 40, 10); ctx.fill(); ctx.stroke();
+
+      // Bocadillo legible encima del personaje
+      const label = talked ? "✓" : "MIAU";
+      ctx.font = "900 12px 'Trebuchet MS', sans-serif";
+      const bw = ctx.measureText(label).width + 14;
+      drawBox(x - bw / 2, y - 30, bw, 22, 6);
+      ctx.fillStyle = talked ? "#a8dadc" : "#fff";
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#16161a";
+      ctx.fillText(label, x - bw / 2 + 7, y - 15);
       ctx.restore();
     }
 
@@ -399,6 +411,7 @@
 
     function draw() {
       const p = pages[state.pageIdx];
+      const pr = state.progress[state.pageIdx];
       ctx.fillStyle = "#efe4ce"; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = p.bg;
@@ -408,24 +421,23 @@
 
       drawNarrator();
 
-      // Suelo
       ctx.fillStyle = "#3a3632"; ctx.fillRect(12, floorY, canvas.width - 24, 78);
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(12, floorY); ctx.lineTo(canvas.width - 12, floorY); ctx.stroke();
 
-      // Flecha de pasar página a la derecha
       if (state.pageIdx < pages.length - 1) {
-        ctx.fillStyle = "#16161a"; ctx.font = "900 16px 'Trebuchet MS', sans-serif";
-        ctx.fillText("PÁG ▶", canvas.width - 68, floorY - 12);
+        ctx.fillStyle = "#ffe66d"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 2;
+        drawBox(canvas.width - 86, floorY - 36, 66, 26, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#16161a"; ctx.font = "900 13px 'Trebuchet MS', sans-serif";
+        ctx.fillText("PÁG ▶", canvas.width - 76, floorY - 18);
       }
 
-      // Bloques
       for (const b of state.blocks) {
         ctx.fillStyle = "#f4f1de"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
         ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeRect(b.x, b.y, b.w, b.h);
       }
 
-      drawNpc(p.npc);
+      drawNpc(p.npc, pr.talked);
       drawCat(state.cat);
       state.bubbles.forEach(drawBubble);
 
