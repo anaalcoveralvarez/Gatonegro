@@ -84,11 +84,11 @@
     const TOTAL_PAGES = 50;
 
     const chapters = [
-      { name: "Los Tejados",      bg: "#f7efe0", plat: "#7f5539", npcKind: "pigeon", color: "#8d99ae" },
-      { name: "Los Patios",       bg: "#f4ead5", plat: "#6c584c", npcKind: "teapot", color: "#e07a5f" },
-      { name: "El Mercado",       bg: "#efe3ca", plat: "#9c6644", npcKind: "mouse",  color: "#b5838d" },
-      { name: "Los Faroles",      bg: "#e6decb", plat: "#4a4e69", npcKind: "owl",    color: "#6d597a" },
-      { name: "Jardín de Casa",   bg: "#fff4e0", plat: "#588157", npcKind: "catNpc", color: "#4a4e69" }
+      { name: "Los Tejados",    bg: "#f7efe0", plat: "#7f5539", npcKind: "pigeon", color: "#8d99ae" },
+      { name: "Los Patios",     bg: "#f4ead5", plat: "#6c584c", npcKind: "teapot", color: "#e07a5f" },
+      { name: "El Mercado",     bg: "#efe3ca", plat: "#9c6644", npcKind: "mouse",  color: "#b5838d" },
+      { name: "Los Faroles",    bg: "#e6decb", plat: "#4a4e69", npcKind: "owl",    color: "#6d597a" },
+      { name: "Jardín de Casa", bg: "#fff4e0", plat: "#588157", npcKind: "catNpc", color: "#4a4e69" }
     ];
 
     const npcNames = [
@@ -112,7 +112,6 @@
       const npcName = npcNames[index % npcNames.length];
       const stepInChapter = (index % 10) + 1;
 
-      // Escalones únicos por página (progresivos)
       const platCount = index < 5 ? 2 : index < 20 ? 3 : 4;
       const platforms = [];
       for (let i = 0; i < platCount; i++) {
@@ -123,7 +122,6 @@
       }
       platforms.sort((a, b) => b.y - a.y);
 
-      // Llaves colocadas sobre escalones reales
       const keyCount = index < 3 ? 1 : index < 18 ? 2 : index < 38 ? 3 : 4;
       const keys = [];
       for (let k = 0; k < keyCount; k++) {
@@ -134,7 +132,6 @@
         });
       }
 
-      // Obstáculos en el suelo
       const blockCount = index < 4 ? 1 : index < 22 ? 2 : 3;
       const blocks = [];
       for (let b = 0; b < blockCount; b++) {
@@ -147,7 +144,6 @@
         });
       }
 
-      // Enigma lógico progresivo
       const requireTalkBeforeSmash = index >= 6 && index % 2 === 0;
       const requireKeysBeforeSmash = index >= 12 && index % 3 === 0;
 
@@ -210,7 +206,7 @@
     gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const SAVE_KEY = "camino_ceniza_50_v1";
+    const SAVE_KEY = "camino_ceniza_50_v2";
     const nextBadgeRect = { x: canvas.width - 88, y: floorY - 42, w: 70, h: 28 };
 
     function makeProgress() {
@@ -228,7 +224,7 @@
       pageIdx: 0,
       turnLock: false,
       progress: makeProgress(),
-      cat: { x: 32, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0 },
+      cat: { x: 32, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0, blush: 0 },
       blocks: [],
       bubbles: [],
       dialogue: ""
@@ -307,6 +303,7 @@
       e.preventDefault(); btnMiau.classList.add("active");
       const c = state.cat;
       const p = pages[state.pageIdx];
+      c.blush = 36;
       addBubble(c.x, c.y - 52, "¡MIAU!", "#ffe66d");
       if (Math.abs(c.x - p.npc.x) < 170) {
         state.progress[state.pageIdx].talked = true;
@@ -435,6 +432,7 @@
       c.x = Math.max(14, Math.min(canvas.width - 14 - c.w, c.x));
 
       if (c.paw > 0) c.paw--;
+      if (c.blush > 0) c.blush--;
       for (let i = state.bubbles.length - 1; i >= 0; i--) {
         state.bubbles[i].y -= 0.9;
         state.bubbles[i].life--;
@@ -469,17 +467,71 @@
       ctx.save();
       ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
       ctx.scale(c.facing, 1);
+
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(-18, 4); ctx.quadraticCurveTo(-34, -14, -26, -26); ctx.stroke();
+
       ctx.fillStyle = "#2b2d36"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
       drawBox(-22, -16, 44, 34, 13); ctx.fill(); ctx.stroke();
+
       ctx.beginPath();
       ctx.moveTo(-15, -14); ctx.lineTo(-19, -29); ctx.lineTo(-5, -16);
       ctx.moveTo(2, -15); ctx.lineTo(11, -30); ctx.lineTo(15, -14);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#ffca3a"; ctx.beginPath(); ctx.arc(6, -4, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#16161a"; ctx.fillRect(5, -7, 2.5, 6);
-      if (c.paw > 0) { ctx.fillStyle = "#ff595e"; ctx.beginPath(); ctx.arc(32, -2, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+
+      const eyes = [
+        { x: -1, y: -4, r: 4.3 },
+        { x: 10, y: -4, r: 4.8 }
+      ];
+      for (const eye of eyes) {
+        ctx.fillStyle = "#ffca3a";
+        ctx.strokeStyle = "#16161a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(eye.x, eye.y, eye.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#16161a";
+        ctx.beginPath();
+        ctx.ellipse(eye.x + 0.8, eye.y, 1.5, 3.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(eye.x - 1.2, eye.y - 1.5, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (c.blush > 0) {
+        ctx.fillStyle = "rgba(255, 130, 171, 0.75)";
+        ctx.beginPath();
+        ctx.ellipse(4, 3, 4.5, 2.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(17, 3, 4.5, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#ff9ebb";
+      ctx.beginPath();
+      ctx.arc(15, 2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#16161a";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(13, 4); ctx.lineTo(24, 2);
+      ctx.moveTo(13, 6); ctx.lineTo(24, 8);
+      ctx.stroke();
+
+      if (c.paw > 0) {
+        ctx.fillStyle = "#ff595e";
+        ctx.strokeStyle = "#16161a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(32, -2, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
