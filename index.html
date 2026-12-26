@@ -69,7 +69,7 @@
     }
     .modal-btn.alt { background: #ffe66d; color: #16161a; }
 
-    /* Botones tipo pegatina / cómic recortado */
+    /* Botones tipo pegatina / cómic recortado en línea */
     .pads {
       display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.18fr; gap: 7px;
       user-select: none; touch-action: none; padding: 2px 2px 0;
@@ -82,6 +82,7 @@
       box-shadow: 0 0 0 3px #fffdf7, 0 4px 0 3px #16161a;
       padding: 13px 2px;
       font-family: inherit; font-size: 0.96rem; font-weight: 900; touch-action: none;
+      transform: none;
       transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease;
     }
     .btn::after {
@@ -90,10 +91,9 @@
       border-radius: 999px; background: rgba(255,255,255,0.75);
       transform: rotate(-10deg); pointer-events: none;
     }
-    .btn:nth-child(odd) { transform: rotate(-1.2deg); }
-    .btn:nth-child(even) { transform: rotate(1.1deg); border-radius: 13px 18px 14px 16px; }
+    .btn:nth-child(even) { border-radius: 13px 18px 14px 16px; }
     .btn.active {
-      transform: translateY(3px) rotate(0deg) scale(0.97);
+      transform: translateY(3px) scale(0.97);
       box-shadow: 0 0 0 3px #ffe66d, 0 1px 0 3px #16161a;
       background: #ffe66d;
     }
@@ -549,7 +549,7 @@
     gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const SAVE_KEY = "carta_porche_50_v7";
+    const SAVE_KEY = "carta_porche_50_v8";
     const exitBadgeRect = { x: canvas.width - 88, y: floorY - 42, w: 72, h: 28 };
 
     function makeProgress() {
