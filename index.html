@@ -2,140 +2,124 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>¡PAW! Gato en Viñetas</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #181920;
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #14151a;
       font-family: "Trebuchet MS", Impact, system-ui, sans-serif;
       color: #16161a;
-      padding: 10px;
       overscroll-behavior: none;
+      touch-action: none;
     }
-    .comic-frame {
-      background: #f3ead8;
-      border: 4px solid #16161a;
-      box-shadow: 7px 7px 0 #16161a;
-      padding: 10px;
-      max-width: 920px;
-      width: 100%;
+    .app {
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+      padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
     }
     .hud {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
-      margin-bottom: 8px;
+      background: #f3ead8;
+      border: 3px solid #16161a;
+      box-shadow: 4px 4px 0 #16161a;
+      padding: 6px 8px;
       font-weight: 900;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
     }
     .badge {
       background: #fff;
-      border: 3px solid #16161a;
-      padding: 3px 8px;
-      box-shadow: 3px 3px 0 #16161a;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      aspect-ratio: 880 / 460;
-      height: auto;
-      border: 4px solid #16161a;
-      background: #efe4ce;
-      touch-action: none;
-    }
-    .touch-controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto 1.25fr;
-      gap: 8px;
-      margin-top: 10px;
-      user-select: none;
-      touch-action: none;
-    }
-    .pad-btn {
-      background: #fff;
-      color: #16161a;
-      border: 3px solid #16161a;
-      box-shadow: 4px 4px 0 #16161a;
-      padding: 14px 8px;
-      font-family: inherit;
-      font-size: 1.05rem;
-      font-weight: 900;
-      cursor: pointer;
-      touch-action: none;
-    }
-    .pad-btn:active, .pad-btn.active {
-      transform: translate(3px, 3px);
-      box-shadow: 1px 1px 0 #16161a;
-      background: #ffe66d;
-    }
-    .pad-jump { background: #a8dadc; }
-    .pad-paw { background: #e63946; color: #fff; }
-    .controls-footer {
-      margin-top: 8px;
-      font-size: 0.8rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      border: 2px solid #16161a;
+      padding: 2px 7px;
+      white-space: nowrap;
     }
     .restart-btn {
       background: #16161a;
       color: #f3ead8;
       border: 2px solid #16161a;
-      padding: 5px 10px;
+      padding: 3px 8px;
       font-family: inherit;
+      font-size: 0.75rem;
       font-weight: 900;
       cursor: pointer;
     }
-    #errBox {
-      margin-top: 6px;
-      color: #9b1c1c;
-      font-size: 0.82rem;
-      font-weight: 700;
-      display: none;
+    .stage {
+      position: relative;
+      min-height: 0;
+      background: #f3ead8;
+      border: 4px solid #16161a;
+      box-shadow: 5px 5px 0 #16161a;
+      padding: 6px;
+      display: flex;
     }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border: 3px solid #16161a;
+      background: #efe4ce;
+      touch-action: none;
+    }
+    .pads {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1.25fr;
+      gap: 8px;
+      user-select: none;
+      touch-action: none;
+    }
+    .btn {
+      background: #fff;
+      color: #16161a;
+      border: 3px solid #16161a;
+      box-shadow: 4px 4px 0 #16161a;
+      padding: 16px 4px;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 900;
+      touch-action: none;
+    }
+    .btn.active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 #16161a;
+      background: #ffe66d;
+    }
+    .btn-jump { background: #a8dadc; font-size: 0.95rem; }
+    .btn-paw { background: #e63946; color: #fff; font-size: 1rem; }
   </style>
 </head>
 <body>
-  <div class="comic-frame">
-    <div class="hud">
-      <div class="badge">🐾 ¡PAW!</div>
-      <div class="badge" id="scoreEl">PUNTOS: 0</div>
-      <div class="badge" id="livesEl">VIDAS: 3</div>
-    </div>
+  <div class="app">
+    <header class="hud">
+      <span class="badge">🐾 ¡PAW!</span>
+      <span class="badge" id="scoreEl">PTS: 0</span>
+      <span class="badge" id="livesEl">♥ 3</span>
+      <button class="restart-btn" id="restartBtn" type="button">Reset</button>
+    </header>
 
-    <canvas id="game" width="880" height="460"></canvas>
-    <div id="errBox"></div>
+    <main class="stage">
+      <canvas id="game" width="420" height="680"></canvas>
+    </main>
 
-    <div class="touch-controls" aria-label="Controles del juego">
-      <button class="pad-btn" id="btnLeft" type="button">◀</button>
-      <button class="pad-btn" id="btnRight" type="button">▶</button>
-      <button class="pad-btn pad-jump" id="btnJump" type="button">SALTO</button>
-      <button class="pad-btn pad-paw" id="btnPaw" type="button">¡PAW!</button>
-    </div>
-
-    <div class="controls-footer">
-      <span>Móvil: botones · PC: A/D o flechas, W/↑, Espacio/Clic</span>
-      <button class="restart-btn" id="restartBtn" type="button">Reiniciar</button>
-    </div>
+    <nav class="pads" aria-label="Mandos táctiles">
+      <button class="btn" id="btnLeft" type="button">◀</button>
+      <button class="btn" id="btnRight" type="button">▶</button>
+      <button class="btn btn-jump" id="btnJump" type="button">SALTO</button>
+      <button class="btn btn-paw" id="btnPaw" type="button">¡PAW!</button>
+    </nav>
   </div>
 
   <script>
-    const errBox = document.getElementById("errBox");
-    function showError(msg) {
-      errBox.style.display = "block";
-      errBox.textContent = "Aviso: " + msg;
-    }
-
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
     const scoreEl = document.getElementById("scoreEl");
@@ -144,71 +128,48 @@
 
     function drawBox(x, y, w, h, r = 8) {
       ctx.beginPath();
-      if (typeof ctx.roundRect === "function") {
-        ctx.roundRect(x, y, w, h, r);
-      } else {
-        ctx.rect(x, y, w, h);
-      }
+      if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
     }
 
-    // Grano de imprenta offscreen
+    // Grano de imprenta
     const grainCanvas = document.createElement("canvas");
-    grainCanvas.width = 128;
-    grainCanvas.height = 128;
+    grainCanvas.width = 120;
+    grainCanvas.height = 120;
     const gctx = grainCanvas.getContext("2d");
-    const imgData = gctx.createImageData(grainCanvas.width, grainCanvas.height);
-    for (let i = 0; i < imgData.data.length; i += 4) {
+    const img = gctx.createImageData(120, 120);
+    for (let i = 0; i < img.data.length; i += 4) {
       const v = Math.random() > 0.5 ? 255 : 0;
-      imgData.data[i] = v;
-      imgData.data[i + 1] = v;
-      imgData.data[i + 2] = v;
-      imgData.data[i + 3] = Math.floor(Math.random() * 26);
+      img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v;
+      img.data[i + 3] = Math.floor(Math.random() * 28);
     }
-    gctx.putImageData(imgData, 0, 0);
+    gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const input = { left: false, right: false, jumpPressed: false };
-    const keys = {};
+    const input = { left: false, right: false, jump: false };
 
-    window.addEventListener("keydown", (e) => {
-      keys[e.code] = true;
-      if (e.code === "Space") {
-        e.preventDefault();
-        triggerPaw();
-      }
-    });
-    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-
-    function bindHoldButton(el, prop) {
-      const press = (e) => {
-        e.preventDefault();
-        input[prop] = true;
-        el.classList.add("active");
-      };
-      const release = (e) => {
-        e.preventDefault();
-        input[prop] = false;
-        el.classList.remove("active");
-      };
-      el.addEventListener("pointerdown", press);
-      el.addEventListener("pointerup", release);
-      el.addEventListener("pointercancel", release);
-      el.addEventListener("pointerleave", release);
+    function holdBtn(id, key) {
+      const el = document.getElementById(id);
+      const down = (e) => { e.preventDefault(); input[key] = true; el.classList.add("active"); };
+      const up = (e) => { e.preventDefault(); input[key] = false; el.classList.remove("active"); };
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+      el.addEventListener("pointerleave", up);
     }
-
-    bindHoldButton(document.getElementById("btnLeft"), "left");
-    bindHoldButton(document.getElementById("btnRight"), "right");
+    holdBtn("btnLeft", "left");
+    holdBtn("btnRight", "right");
 
     const btnJump = document.getElementById("btnJump");
     btnJump.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      input.jumpPressed = true;
+      input.jump = true;
       btnJump.classList.add("active");
     });
-    const releaseJump = () => btnJump.classList.remove("active");
-    btnJump.addEventListener("pointerup", releaseJump);
-    btnJump.addEventListener("pointercancel", releaseJump);
-    btnJump.addEventListener("pointerleave", releaseJump);
+    const endJump = () => btnJump.classList.remove("active");
+    btnJump.addEventListener("pointerup", endJump);
+    btnJump.addEventListener("pointercancel", endJump);
+    btnJump.addEventListener("pointerleave", endJump);
 
     const btnPaw = document.getElementById("btnPaw");
     btnPaw.addEventListener("pointerdown", (e) => {
@@ -216,157 +177,120 @@
       btnPaw.classList.add("active");
       triggerPaw();
     });
-    const releasePaw = () => btnPaw.classList.remove("active");
-    btnPaw.addEventListener("pointerup", releasePaw);
-    btnPaw.addEventListener("pointercancel", releasePaw);
-    btnPaw.addEventListener("pointerleave", releasePaw);
+    const endPaw = () => btnPaw.classList.remove("active");
+    btnPaw.addEventListener("pointerup", endPaw);
+    btnPaw.addEventListener("pointercancel", endPaw);
+    btnPaw.addEventListener("pointerleave", endPaw);
 
-    canvas.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse") triggerPaw();
-    });
-
+    const floorY = 585;
     const panels = [
-      { x: 18, y: 18, w: 415, h: 424 },
-      { x: 447, y: 18, w: 415, h: 424 }
+      { x: 14, y: 14, w: 392, h: 210, fill: "#f7efe0" },
+      { x: 14, y: 236, w: 392, h: 430, fill: "#eadfc9" }
     ];
 
     const state = {
-      score: 0,
-      lives: 3,
-      shake: 0,
-      gameOver: false,
-      spawnTimer: 0,
-      cat: {
-        x: 120, y: 354, w: 44, h: 36,
-        vx: 0, vy: 0, facing: 1,
-        onGround: true, pawTimer: 0, invuln: 0
-      },
+      score: 0, lives: 3, shake: 0, gameOver: false, spawnTimer: 0,
+      cat: { x: 185, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0, invuln: 0 },
       targets: [],
-      bubbles: []
+      bubbles: [{ x: 34, y: 58, text: "¡VIÑETA VERTICAL!", color: "#ffe66d", life: 90 }]
     };
 
     function addBubble(x, y, text, color = "#fff") {
-      state.bubbles.push({ x, y, text, color, life: 45 });
+      state.bubbles.push({ x, y, text, color, life: 48 });
     }
 
-    function triggerPaw() {
-      if (state.gameOver) {
-        resetGame();
-        return;
-      }
-      const c = state.cat;
-      if (c.pawTimer > 0) return;
-      c.pawTimer = 14;
-      addBubble(c.x + c.facing * 45, c.y - 26, "¡PAW!", "#ffe66d");
-      state.shake = 5;
+    function resetGame() {
+      state.score = 0; state.lives = 3; state.shake = 0; state.gameOver = false; state.spawnTimer = 0;
+      state.cat = { x: 185, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0, invuln: 0 };
+      state.targets = [];
+      state.bubbles = [{ x: 40, y: 60, text: "¡OTRA VEZ!", color: "#ffe66d", life: 60 }];
+      scoreEl.textContent = "PTS: 0";
+      livesEl.textContent = "♥ 3";
+    }
+    restartBtn.addEventListener("click", resetGame);
 
-      const hitX = c.facing === 1 ? c.x + c.w : c.x - 42;
+    function triggerPaw() {
+      if (state.gameOver) { resetGame(); return; }
+      const c = state.cat;
+      if (c.paw > 0) return;
+      c.paw = 14;
+      addBubble(c.x - 10, c.y - 70, "¡PAW!", "#ffe66d");
+      state.shake = 6;
+
+      const hitX = c.facing === 1 ? c.x + c.w : c.x - 46;
       for (let i = state.targets.length - 1; i >= 0; i--) {
         const t = state.targets[i];
-        if (hitX < t.x + t.w + 14 && hitX + 44 > t.x - 14 && Math.abs(t.y - c.y) < 56) {
+        if (hitX < t.x + t.w + 18 && hitX + 46 > t.x - 18 && Math.abs(t.y - c.y) < 65) {
           state.targets.splice(i, 1);
           state.score += 10;
-          scoreEl.textContent = "PUNTOS: " + state.score;
-          addBubble(t.x, t.y - 34, "¡CRASH!!!", "#ff595e");
-          state.shake = 10;
+          scoreEl.textContent = "PTS: " + state.score;
+          addBubble(t.x - 20, t.y - 95, "¡CRASH!!!", "#ff595e");
+          state.shake = 12;
         }
       }
     }
 
     function spawnTarget() {
-      const fromRight = Math.random() > 0.45;
+      const fromRight = Math.random() > 0.5;
       state.targets.push({
-        x: fromRight ? canvas.width - 55 : 25,
-        y: 356,
-        w: 34,
-        h: 34,
-        vx: (fromRight ? -1 : 1) * (2.2 + Math.random() * 2.0),
-        kind: Math.random() > 0.5 ? "mug" : "bot"
+        x: fromRight ? canvas.width - 54 : 18,
+        y: floorY - 36,
+        w: 36, h: 36,
+        vx: (fromRight ? -1 : 1) * (2.1 + Math.random() * 1.8)
       });
     }
-
-    function resetGame() {
-      state.score = 0;
-      state.lives = 3;
-      state.shake = 0;
-      state.gameOver = false;
-      state.targets = [];
-      state.bubbles = [];
-      state.cat = {
-        x: 120, y: 354, w: 44, h: 36,
-        vx: 0, vy: 0, facing: 1,
-        onGround: true, pawTimer: 0, invuln: 0
-      };
-      scoreEl.textContent = "PUNTOS: 0";
-      livesEl.textContent = "VIDAS: 3";
-      errBox.style.display = "none";
-    }
-    restartBtn.addEventListener("click", resetGame);
 
     function update() {
       if (state.gameOver) return;
       const c = state.cat;
 
-      const goLeft = input.left || keys["KeyA"] || keys["ArrowLeft"];
-      const goRight = input.right || keys["KeyD"] || keys["ArrowRight"];
-      const jumpKey = input.jumpPressed || keys["KeyW"] || keys["ArrowUp"];
-      input.jumpPressed = false;
-
-      if (goLeft) { c.vx = -5.6; c.facing = -1; }
-      else if (goRight) { c.vx = 5.6; c.facing = 1; }
+      if (input.left) { c.vx = -4.6; c.facing = -1; }
+      else if (input.right) { c.vx = 4.6; c.facing = 1; }
       else { c.vx = 0; }
 
-      if (jumpKey && c.onGround) {
-        c.vy = -12.6;
+      if (input.jump && c.onGround) {
+        c.vy = -13.2;
         c.onGround = false;
-        addBubble(c.x, c.y - 20, "¡BOING!", "#fff");
+        addBubble(c.x - 15, c.y - 65, "¡BOING!", "#fff");
       }
+      input.jump = false;
 
-      c.vy += 0.62;
+      c.vy += 0.65;
       c.x += c.vx;
       c.y += c.vy;
 
-      const floorY = 390 - c.h;
-      if (c.y >= floorY) {
-        c.y = floorY;
+      if (c.y >= floorY - c.h) {
+        c.y = floorY - c.h;
         c.vy = 0;
         c.onGround = true;
       }
-      c.x = Math.max(26, Math.min(canvas.width - 26 - c.w, c.x));
+      c.x = Math.max(22, Math.min(canvas.width - 22 - c.w, c.x));
 
-      if (c.pawTimer > 0) c.pawTimer--;
+      if (c.paw > 0) c.paw--;
       if (c.invuln > 0) c.invuln--;
       if (state.shake > 0) state.shake *= 0.85;
 
       state.spawnTimer++;
-      if (state.spawnTimer > 74) {
-        state.spawnTimer = 0;
-        spawnTarget();
-      }
+      if (state.spawnTimer > 78) { state.spawnTimer = 0; spawnTarget(); }
 
       for (let i = state.targets.length - 1; i >= 0; i--) {
         const t = state.targets[i];
         t.x += t.vx;
-        if (t.x < 10 || t.x > canvas.width - 10) {
-          state.targets.splice(i, 1);
-          continue;
-        }
-        const hit =
-          c.x < t.x + t.w && c.x + c.w > t.x &&
-          c.y < t.y + t.h && c.y + c.h > t.y;
+        if (t.x < 6 || t.x > canvas.width - 6) { state.targets.splice(i, 1); continue; }
+        const hit = c.x < t.x + t.w && c.x + c.w > t.x && c.y < t.y + t.h && c.y + c.h > t.y;
         if (hit && c.invuln === 0) {
           state.targets.splice(i, 1);
           state.lives--;
           c.invuln = 60;
-          state.shake = 14;
-          livesEl.textContent = "VIDAS: " + state.lives;
-          addBubble(c.x, c.y - 36, "¡MIAU!?", "#ffca3a");
+          state.shake = 15;
+          livesEl.textContent = "♥ " + state.lives;
+          addBubble(c.x - 10, c.y - 80, "¡MIAU!?", "#ffca3a");
           if (state.lives <= 0) state.gameOver = true;
         }
       }
 
       for (let i = state.bubbles.length - 1; i >= 0; i--) {
-        state.bubbles[i].y -= 1.0;
+        state.bubbles[i].y -= 1.2;
         state.bubbles[i].life--;
         if (state.bubbles[i].life <= 0) state.bubbles.splice(i, 1);
       }
@@ -378,139 +302,80 @@
       ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
       ctx.scale(c.facing, 1);
 
-      ctx.strokeStyle = "#16161a";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(-18, 4);
-      ctx.quadraticCurveTo(-34, -14, -26, -24);
-      ctx.stroke();
+      ctx.strokeStyle = "#16161a"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-18, 4); ctx.quadraticCurveTo(-34, -14, -26, -26); ctx.stroke();
 
-      ctx.fillStyle = "#2b2d36";
-      ctx.strokeStyle = "#16161a";
-      ctx.lineWidth = 3;
-      drawBox(-20, -14, 40, 30, 12);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = "#2b2d36"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
+      drawBox(-22, -16, 44, 34, 13); ctx.fill(); ctx.stroke();
 
       ctx.beginPath();
-      ctx.moveTo(-14, -12); ctx.lineTo(-18, -26); ctx.lineTo(-5, -15);
-      ctx.moveTo(2, -14); ctx.lineTo(10, -27); ctx.lineTo(14, -12);
-      ctx.fill();
-      ctx.stroke();
+      ctx.moveTo(-15, -14); ctx.lineTo(-19, -29); ctx.lineTo(-5, -16);
+      ctx.moveTo(2, -15); ctx.lineTo(11, -30); ctx.lineTo(15, -14);
+      ctx.fill(); ctx.stroke();
 
       ctx.fillStyle = "#ffca3a";
-      ctx.beginPath();
-      ctx.arc(5, -3, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#16161a";
-      ctx.fillRect(4, -6, 2.5, 6);
+      ctx.beginPath(); ctx.arc(6, -4, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#16161a"; ctx.fillRect(5, -7, 2.5, 6);
 
-      if (c.pawTimer > 0) {
+      if (c.paw > 0) {
         ctx.fillStyle = "#ff595e";
-        ctx.beginPath();
-        ctx.arc(29, -2, 11, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(32, -2, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
     }
 
     function drawBubble(b) {
       ctx.save();
-      ctx.font = "900 20px Impact, 'Trebuchet MS', sans-serif";
-      const pad = 10;
-      const w = ctx.measureText(b.text).width + pad * 2;
-      const h = 34;
-      const x = Math.max(26, Math.min(canvas.width - w - 26, b.x));
-      const y = Math.max(26, b.y);
+      ctx.font = "900 22px Impact, 'Trebuchet MS', sans-serif";
+      const w = ctx.measureText(b.text).width + 22;
+      const h = 38;
+      const x = Math.max(22, Math.min(canvas.width - w - 22, b.x));
+      const y = Math.max(24, b.y);
 
-      ctx.fillStyle = b.color;
-      ctx.strokeStyle = "#16161a";
-      ctx.lineWidth = 3;
-      drawBox(x, y, w, h, 8);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = b.color; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
+      drawBox(x, y, w, h, 9); ctx.fill(); ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(x + 12, y + h);
-      ctx.lineTo(x + 22, y + h);
-      ctx.lineTo(x + 10, y + h + 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 14, y + h); ctx.lineTo(x + 25, y + h); ctx.lineTo(x + 12, y + h + 11); ctx.closePath();
+      ctx.fill(); ctx.stroke();
 
       ctx.fillStyle = "#16161a";
-      ctx.fillText(b.text, x + pad, y + 24);
+      ctx.fillText(b.text, x + 11, y + 27);
       ctx.restore();
     }
 
     function draw() {
       ctx.save();
-      if (state.shake > 0.5) {
-        ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
-      }
+      if (state.shake > 0.5) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
 
-      ctx.fillStyle = "#efe4ce";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#efe4ce"; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      panels.forEach((p, idx) => {
-        ctx.fillStyle = idx === 0 ? "#f7efe0" : "#e8dec8";
-        ctx.fillRect(p.x, p.y, p.w, p.h);
-        ctx.strokeStyle = "#16161a";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(p.x, p.y, p.w, p.h);
+      panels.forEach((p) => {
+        ctx.fillStyle = p.fill; ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4; ctx.strokeRect(p.x, p.y, p.w, p.h);
       });
 
-      ctx.fillStyle = "#3a3632";
-      ctx.fillRect(18, 390, canvas.width - 36, 52);
-      ctx.strokeStyle = "#16161a";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(18, 390);
-      ctx.lineTo(canvas.width - 18, 390);
-      ctx.stroke();
+      ctx.fillStyle = "#3a3632"; ctx.fillRect(14, floorY, canvas.width - 28, 66);
+      ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(14, floorY); ctx.lineTo(canvas.width - 14, floorY); ctx.stroke();
 
       state.targets.forEach((t) => {
-        ctx.fillStyle = t.kind === "mug" ? "#f4f1de" : "#8d99ae";
-        ctx.strokeStyle = "#16161a";
-        ctx.lineWidth = 3;
-        ctx.fillRect(t.x, t.y, t.w, t.h);
-        ctx.strokeRect(t.x, t.y, t.w, t.h);
+        ctx.fillStyle = "#f4f1de"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
+        ctx.fillRect(t.x, t.y, t.w, t.h); ctx.strokeRect(t.x, t.y, t.w, t.h);
       });
 
       drawCat(state.cat);
       state.bubbles.forEach(drawBubble);
 
-      if (grainPattern) {
-        ctx.fillStyle = grainPattern;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
+      if (grainPattern) { ctx.fillStyle = grainPattern; ctx.fillRect(0, 0, canvas.width, canvas.height); }
 
       if (state.gameOver) {
-        ctx.fillStyle = "rgba(22, 22, 26, 0.72)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        drawBubble({
-          x: canvas.width / 2 - 115,
-          y: canvas.height / 2 - 30,
-          text: "¡PULSA ¡PAW! PARA REINTENTAR",
-          color: "#ff595e"
-        });
+        ctx.fillStyle = "rgba(20, 21, 26, 0.72)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawBubble({ x: 64, y: 290, text: "¡PULSA ¡PAW! PARA REINTENTAR", color: "#ff595e" });
       }
       ctx.restore();
     }
 
-    function loop() {
-      try {
-        update();
-        draw();
-      } catch (err) {
-        showError(err && err.message ? err.message : String(err));
-      }
-      requestAnimationFrame(loop);
-    }
-
-    drawBubble({ x: 60, y: 55, text: "¡DALE AL ¡PAW!", color: "#ffe66d" });
+    function loop() { update(); draw(); requestAnimationFrame(loop); }
     loop();
   </script>
 </body>
