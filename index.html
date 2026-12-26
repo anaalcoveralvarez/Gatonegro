@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>¡PAW! Crónica del Gato</title>
+  <title>Ceniza y la Tinta Perdida</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -20,12 +20,12 @@
     .hud {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       background: #f3ead8; border: 3px solid #16161a; box-shadow: 4px 4px 0 #16161a;
-      padding: 6px 8px; font-weight: 900; font-size: 0.8rem; text-transform: uppercase;
+      padding: 6px 8px; font-weight: 900; font-size: 0.78rem; text-transform: uppercase;
     }
     .badge { background: #fff; border: 2px solid #16161a; padding: 2px 7px; white-space: nowrap; }
-    .restart-btn {
+    .btn-mini {
       background: #16161a; color: #f3ead8; border: 2px solid #16161a;
-      padding: 3px 8px; font-family: inherit; font-size: 0.75rem; font-weight: 900; cursor: pointer;
+      padding: 2px 7px; font-family: inherit; font-size: 0.72rem; font-weight: 900; cursor: pointer;
     }
     .stage {
       min-height: 0; background: #f3ead8; border: 4px solid #16161a;
@@ -36,53 +36,115 @@
       border: 3px solid #16161a; background: #efe4ce; touch-action: none;
     }
     .pads {
-      display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 8px;
+      display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.15fr; gap: 6px;
       user-select: none; touch-action: none;
     }
     .btn {
       background: #fff; color: #16161a; border: 3px solid #16161a;
-      box-shadow: 4px 4px 0 #16161a; padding: 16px 6px;
-      font-family: inherit; font-size: 1.05rem; font-weight: 900; touch-action: none;
+      box-shadow: 3px 3px 0 #16161a; padding: 14px 2px;
+      font-family: inherit; font-size: 0.98rem; font-weight: 900; touch-action: none;
     }
-    .btn.active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #16161a; background: #ffe66d; }
-    .btn-jump { background: #a8dadc; }
-    .btn-paw { background: #e63946; color: #fff; }
+    .btn.active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #16161a; background: #ffe66d; }
+    .btn-jump { background: #a8dadc; font-size: 0.82rem; }
+    .btn-miau { background: #ffe66d; font-size: 0.82rem; }
+    .btn-paw  { background: #e63946; color: #fff; font-size: 0.86rem; }
   </style>
 </head>
 <body>
   <div class="app">
     <header class="hud">
-      <span class="badge" id="chapterEl">VIÑETA 1/5</span>
-      <span class="badge" id="distEl">0 m</span>
-      <span class="badge" id="livesEl">♥ 5</span>
-      <button class="restart-btn" id="restartBtn" type="button">Reset</button>
+      <span class="badge" id="pageEl">PÁG 1/8</span>
+      <span class="badge" id="questEl">MISIÓN: 0/1</span>
+      <button class="btn-mini" id="prevBtn" type="button">◀ Pág</button>
+      <button class="btn-mini" id="resetBtn" type="button">Reset</button>
     </header>
 
     <main class="stage">
       <canvas id="game" width="420" height="680"></canvas>
     </main>
 
-    <nav class="pads" aria-label="Mandos táctiles">
+    <nav class="pads" aria-label="Controles de Ceniza">
+      <button class="btn" id="btnLeft" type="button">◀</button>
+      <button class="btn" id="btnRight" type="button">▶</button>
       <button class="btn btn-jump" id="btnJump" type="button">SALTO</button>
+      <button class="btn btn-miau" id="btnMiau" type="button">MIAU</button>
       <button class="btn btn-paw" id="btnPaw" type="button">¡PAW!</button>
-      <button class="btn" id="btnDash" type="button">CORRER ▶</button>
     </nav>
   </div>
 
   <script>
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
-    const chapterEl = document.getElementById("chapterEl");
-    const distEl = document.getElementById("distEl");
-    const livesEl = document.getElementById("livesEl");
-    const restartBtn = document.getElementById("restartBtn");
+    const pageEl = document.getElementById("pageEl");
+    const questEl = document.getElementById("questEl");
+    const prevBtn = document.getElementById("prevBtn");
+    const resetBtn = document.getElementById("resetBtn");
 
-    const story = [
-      "Era un gato gris oscuro... y hoy el tejado no estaba tranquilo.",
-      "Unas tazas rebeldes bloquearon el paso. ¡Hora de zarpar!",
-      "De un salto limpia el borde... ¡que no se caiga el bocadillo!",
-      "El barrio suena a tinta y ruido. ¡Cada golpe es un capítulo!",
-      "Fin de la tira... ¿o empieza la siguiente página?"
+    const pages = [
+      {
+        title: "El Tejado Mudo",
+        bg: "#f7efe0",
+        npc: { name: "Don Palomo", x: 315, color: "#8d99ae", talkDone: "Cooorru... ¡El viento se llevó el ¡PAW! de esta caja!" },
+        narration: "Ceniza despierta sin sonido. Los bocadillos están vacíos. Habla con Don Palomo (MIAU) y rompe la caja.",
+        goalType: "smash", goalCount: 1, blocks: 1,
+        reward: "¡Recuperaste el eco del tejado! Pasa a la derecha ▶"
+      },
+      {
+        title: "La Chimenea de Tinta",
+        bg: "#ece4d5",
+        npc: { name: "Búho Borrón", x: 320, color: "#6d597a", talkDone: "Uhuu... dos grumos de tinta tapan el margen. ¡Hazlos CRASH!" },
+        narration: "El humo huele a imprenta vieja. Búho Borrón vigila las sombras desde la cornisa.",
+        goalType: "smash", goalCount: 2, blocks: 2,
+        reward: "¡Tinta limpia! La siguiente página ya tiene borde."
+      },
+      {
+        title: "Patio de las Tazas",
+        bg: "#f5ead6",
+        npc: { name: "Doña Tetera", x: 312, color: "#e07a5f", talkDone: "¡Qué desorden! Saluda con MIAU y despeja 3 piezas rebeldes." },
+        narration: "Entre macetas y porcelana, Ceniza camina con sigilo. Cada golpe suena como un capítulo nuevo.",
+        goalType: "smash", goalCount: 3, blocks: 3,
+        reward: "¡Porcelana en orden! El patio vuelve a sonar."
+      },
+      {
+        title: "Callejón del Eco",
+        bg: "#e5decb",
+        npc: { name: "Cuervo Letra", x: 325, color: "#3d405b", talkDone: "Kraa... si dices MIAU cerca de mí, devuelvo las vocales." },
+        narration: "Las paredes repiten sílabas a medias. Un buen maullido despierta la tipografía.",
+        goalType: "talkAndSmash", goalCount: 2, blocks: 2,
+        reward: "¡Las letras regresaron! Sigue hacia la derecha."
+      },
+      {
+        title: "Azotea del Reloj",
+        bg: "#f2e7d2",
+        npc: { name: "Ratón Tic", x: 318, color: "#b5838d", talkDone: "¡Tic-tac! Dos engranajes trabados frenan la viñeta." },
+        narration: "Arriba del todo, el tiempo se mueve a saltos. Ceniza olfatea el latón caliente.",
+        goalType: "smash", goalCount: 2, blocks: 2,
+        reward: "¡La viñeta avanza a su ritmo!"
+      },
+      {
+        title: "Balcón de Viñetas",
+        bg: "#f8f0e1",
+        npc: { name: "Gata Tinta", x: 316, color: "#2b2d36", talkDone: "Miau... ya casi llegamos a la imprenta. ¡Habla y rompe 1 bloque!" },
+        narration: "Otra gata oscura mira el horizonte dibujado. Por primera vez, el silencio no pesa.",
+        goalType: "talkAndSmash", goalCount: 1, blocks: 1,
+        reward: "¡Dúo gatuno! La imprenta asoma a la derecha."
+      },
+      {
+        title: "La Imprenta Dormida",
+        bg: "#e9dfc8",
+        npc: { name: "Viejo Rodillo", x: 322, color: "#5c677d", talkDone: "Rodillos duros... ¡3 zarpazos y vuelve la tinta fresca!" },
+        narration: "Olor a papel recién cortado. Si Ceniza despierta las máquinas, el cómic volverá a latir.",
+        goalType: "smash", goalCount: 3, blocks: 3,
+        reward: "¡Rodillos en marcha! Última página por delante."
+      },
+      {
+        title: "La Última Viñeta",
+        bg: "#fff6e5",
+        npc: { name: "El Borrador", x: 320, color: "#e63946", talkDone: "Soy el final en blanco... ¡muéstrame tu ¡PAW! más fuerte!" },
+        narration: "Al fondo espera el Borrador Gris. No hace falta correr: solo decidir qué historia queda.",
+        goalType: "smash", goalCount: 1, blocks: 1,
+        reward: "¡HISTORIA COMPLETA! ¡PAW! devolvió el color a la ciudad."
+      }
     ];
 
     function drawBox(x, y, w, h, r = 8) {
@@ -99,175 +161,201 @@
     for (let i = 0; i < img.data.length; i += 4) {
       const v = Math.random() > 0.5 ? 255 : 0;
       img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v;
-      img.data[i + 3] = Math.floor(Math.random() * 26);
+      img.data[i + 3] = Math.floor(Math.random() * 25);
     }
     gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const input = { jump: false, dash: false };
+    const SAVE_KEY = "ceniza_comic_save_v1";
+    const floorY = 585;
+
+    const state = {
+      pageIdx: 0,
+      progress: pages.map(() => ({ talked: false, smashed: 0, done: false })),
+      cat: { x: 46, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0 },
+      blocks: [],
+      bubbles: [],
+      dialogue: ""
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ pageIdx: state.pageIdx, progress: state.progress }));
+      } catch (_) {}
+    }
+
+    function loadPage(idx, fromLeft = true) {
+      state.pageIdx = Math.max(0, Math.min(pages.length - 1, idx));
+      const p = pages[state.pageIdx];
+      state.cat.x = fromLeft ? 34 : canvas.width - 86;
+      state.cat.y = floorY - state.cat.h;
+      state.cat.vy = 0;
+      state.cat.onGround = true;
+
+      const pr = state.progress[state.pageIdx];
+      const remaining = Math.max(0, p.blocks - pr.smashed);
+      state.blocks = Array.from({ length: remaining }, (_, i) => ({
+        x: 165 + i * 54,
+        y: floorY - 36,
+        w: 36, h: 36
+      }));
+      state.dialogue = p.npc.talkDone;
+      updateHud();
+      saveState();
+    }
+
+    function updateHud() {
+      const p = pages[state.pageIdx];
+      const pr = state.progress[state.pageIdx];
+      pageEl.textContent = `PÁG ${state.pageIdx + 1}/${pages.length}`;
+      const talkPart = p.goalType === "talkAndSmash" ? (pr.talked ? "M✓ " : "M· ") : "";
+      questEl.textContent = `MISIÓN: ${talkPart}${pr.smashed}/${p.goalCount}`;
+    }
+
+    function checkPageComplete() {
+      const p = pages[state.pageIdx];
+      const pr = state.progress[state.pageIdx];
+      const talkOk = p.goalType !== "talkAndSmash" || pr.talked;
+      if (talkOk && pr.smashed >= p.goalCount && !pr.done) {
+        pr.done = true;
+        addBubble(110, 320, "¡MISIÓN LISTA!", "#a8dadc");
+        state.dialogue = p.reward;
+        saveState();
+      }
+      updateHud();
+    }
+
+    function addBubble(x, y, text, color = "#fff") {
+      state.bubbles.push({ x, y, text, color, life: 52 });
+    }
+
+    const input = { left: false, right: false, jump: false };
+    function hold(id, prop) {
+      const el = document.getElementById(id);
+      const down = (e) => { e.preventDefault(); input[prop] = true; el.classList.add("active"); };
+      const up = (e) => { e.preventDefault(); input[prop] = false; el.classList.remove("active"); };
+      el.addEventListener("pointerdown", down);
+      ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, up));
+    }
+    hold("btnLeft", "left");
+    hold("btnRight", "right");
 
     const btnJump = document.getElementById("btnJump");
     btnJump.addEventListener("pointerdown", (e) => { e.preventDefault(); input.jump = true; btnJump.classList.add("active"); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btnJump.addEventListener(ev, () => btnJump.classList.remove("active")));
 
+    const btnMiau = document.getElementById("btnMiau");
+    btnMiau.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); btnMiau.classList.add("active");
+      const c = state.cat;
+      const npc = pages[state.pageIdx].npc;
+      addBubble(c.x, c.y - 52, "¡MIAU!", "#ffe66d");
+      if (Math.abs(c.x - npc.x) < 120) {
+        state.progress[state.pageIdx].talked = true;
+        state.dialogue = `${npc.name}: "${npc.talkDone}"`;
+        addBubble(npc.x - 40, floorY - 115, "¡HOLA!", "#fff");
+        checkPageComplete();
+      }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btnMiau.addEventListener(ev, () => btnMiau.classList.remove("active")));
+
     const btnPaw = document.getElementById("btnPaw");
-    btnPaw.addEventListener("pointerdown", (e) => { e.preventDefault(); btnPaw.classList.add("active"); triggerPaw(); });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btnPaw.addEventListener(ev, () => btnPaw.classList.remove("active")));
-
-    const btnDash = document.getElementById("btnDash");
-    btnDash.addEventListener("pointerdown", (e) => { e.preventDefault(); input.dash = true; btnDash.classList.add("active"); });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btnDash.addEventListener(ev, () => { input.dash = false; btnDash.classList.remove("active"); }));
-
-    const floorY = 585;
-    const state = {
-      scroll: 0, speed: 2.3, lives: 5, shake: 0, spawnTimer: 0, chapterIdx: 0,
-      cat: { x: 105, y: floorY - 40, w: 48, h: 40, vy: 0, onGround: true, paw: 0, invuln: 0 },
-      obstacles: [], bubbles: []
-    };
-
-    function addBubble(x, y, text, color = "#fff") {
-      state.bubbles.push({ x, y, text, color, life: 45 });
-    }
-
-    function resetGame() {
-      state.scroll = 0; state.speed = 2.3; state.lives = 5; state.shake = 0; state.spawnTimer = 0; state.chapterIdx = 0;
-      state.cat = { x: 105, y: floorY - 40, w: 48, h: 40, vy: 0, onGround: true, paw: 0, invuln: 0 };
-      state.obstacles = [];
-      state.bubbles = [{ x: 150, y: 360, text: "¡EN MARCHA!", color: "#ffe66d", life: 55 }];
-      chapterEl.textContent = "VIÑETA 1/5";
-      distEl.textContent = "0 m";
-      livesEl.textContent = "♥ 5";
-    }
-    restartBtn.addEventListener("click", resetGame);
-
-    function triggerPaw() {
+    btnPaw.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); btnPaw.classList.add("active");
       const c = state.cat;
       if (c.paw > 0) return;
       c.paw = 14;
-      addBubble(c.x + 42, c.y - 55, "¡PAW!", "#ffe66d");
-      state.shake = 5;
+      addBubble(c.x + c.facing * 24, c.y - 52, "¡PAW!", "#ff595e");
 
-      for (let i = state.obstacles.length - 1; i >= 0; i--) {
-        const o = state.obstacles[i];
-        if (o.x < c.x + c.w + 68 && o.x + o.w > c.x - 10 && Math.abs(o.y - c.y) < 75) {
-          state.obstacles.splice(i, 1);
-          addBubble(o.x - 15, o.y - 65, "¡CRASH!!!", "#ff595e");
-          state.shake = 11;
+      for (let i = state.blocks.length - 1; i >= 0; i--) {
+        const b = state.blocks[i];
+        if (Math.abs(b.x - c.x) < 74 && Math.abs(b.y - c.y) < 74) {
+          state.blocks.splice(i, 1);
+          state.progress[state.pageIdx].smashed++;
+          addBubble(b.x - 16, b.y - 55, "¡CRASH!!!", "#ffe66d");
+          checkPageComplete();
         }
       }
-    }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btnPaw.addEventListener(ev, () => btnPaw.classList.remove("active")));
 
-    function spawnObstacle() {
-      state.obstacles.push({
-        x: canvas.width + 20,
-        y: floorY - 36,
-        w: 36, h: 36,
-        cleared: false
-      });
-    }
+    prevBtn.addEventListener("click", () => loadPage(state.pageIdx - 1, false));
+    resetBtn.addEventListener("click", () => {
+      state.progress = pages.map(() => ({ talked: false, smashed: 0, done: false }));
+      loadPage(0, true);
+    });
 
     function update() {
       const c = state.cat;
-      const currentSpeed = input.dash ? state.speed * 1.65 : state.speed;
-      state.scroll += currentSpeed;
+      if (input.left) { c.vx = -3.8; c.facing = -1; }
+      else if (input.right) { c.vx = 3.8; c.facing = 1; }
+      else { c.vx = 0; }
 
-      const meters = Math.floor(state.scroll / 28);
-      distEl.textContent = meters + " m";
-
-      const nextIdx = Math.min(story.length - 1, Math.floor(meters / 25));
-      if (nextIdx !== state.chapterIdx) {
-        state.chapterIdx = nextIdx;
-        chapterEl.textContent = `VIÑETA ${nextIdx + 1}/${story.length}`;
-      }
-
-      if (input.jump && c.onGround) {
-        c.vy = -13.2;
-        c.onGround = false;
-        addBubble(c.x - 10, c.y - 50, "¡SALTO!", "#fff");
-      }
+      if (input.jump && c.onGround) { c.vy = -12.6; c.onGround = false; }
       input.jump = false;
 
       c.vy += 0.65;
+      c.x += c.vx;
       c.y += c.vy;
-      if (c.y >= floorY - c.h) {
-        c.y = floorY - c.h;
-        c.vy = 0;
-        c.onGround = true;
+
+      if (c.y >= floorY - c.h) { c.y = floorY - c.h; c.vy = 0; c.onGround = true; }
+
+      // Colisión suave con bloques (no mata, empuja un poco)
+      for (const b of state.blocks) {
+        if (c.x < b.x + b.w && c.x + c.w > b.x && c.y < b.y + b.h && c.y + c.h > b.y) {
+          if (c.vx > 0) c.x = b.x - c.w;
+          else if (c.vx < 0) c.x = b.x + b.w;
+        }
+      }
+
+      // Pasar de página en los bordes
+      if (c.x + c.w >= canvas.width - 10 && state.pageIdx < pages.length - 1) {
+        loadPage(state.pageIdx + 1, true);
+      } else if (c.x <= 10 && state.pageIdx > 0) {
+        loadPage(state.pageIdx - 1, false);
+      } else {
+        c.x = Math.max(14, Math.min(canvas.width - 14 - c.w, c.x));
       }
 
       if (c.paw > 0) c.paw--;
-      if (c.invuln > 0) c.invuln--;
-      if (state.shake > 0) state.shake *= 0.85;
-
-      state.spawnTimer++;
-      if (state.spawnTimer > 98) { state.spawnTimer = 0; spawnObstacle(); }
-
-      for (let i = state.obstacles.length - 1; i >= 0; i--) {
-        const o = state.obstacles[i];
-        o.x -= currentSpeed;
-
-        if (!o.cleared && o.x + o.w < c.x) {
-          o.cleared = true;
-          addBubble(c.x + 10, c.y - 60, "¡ZAS!", "#a8dadc");
-        }
-
-        if (o.x < -50) { state.obstacles.splice(i, 1); continue; }
-
-        const hit = c.x < o.x + o.w && c.x + c.w > o.x && c.y < o.y + o.h && c.y + c.h > o.y;
-        if (hit && c.invuln === 0) {
-          state.obstacles.splice(i, 1);
-          c.invuln = 55;
-          state.shake = 12;
-          state.lives = state.lives > 1 ? state.lives - 1 : 5;
-          livesEl.textContent = "♥ " + state.lives;
-          addBubble(c.x, c.y - 70, "¡MIAU!", "#ffca3a");
-        }
-      }
-
       for (let i = state.bubbles.length - 1; i >= 0; i--) {
-        state.bubbles[i].y -= 1.1;
+        state.bubbles[i].y -= 0.9;
         state.bubbles[i].life--;
         if (state.bubbles[i].life <= 0) state.bubbles.splice(i, 1);
       }
     }
 
-    function drawNarratorBox() {
-      const x = 16, y = 16, w = canvas.width - 32, h = 126;
-      ctx.fillStyle = "#ffe66d";
-      ctx.strokeStyle = "#16161a";
-      ctx.lineWidth = 4;
-      drawBox(x, y, w, h, 6);
-      ctx.fill(); ctx.stroke();
+    function drawNarrator() {
+      const p = pages[state.pageIdx];
+      const x = 14, y = 14, w = canvas.width - 28, h = 156;
+      ctx.fillStyle = "#ffe66d"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
+      drawBox(x, y, w, h, 6); ctx.fill(); ctx.stroke();
 
       ctx.fillStyle = "#16161a";
       ctx.font = "900 13px 'Trebuchet MS', sans-serif";
-      ctx.fillText(`NARRADOR · CAPÍTULO ${state.chapterIdx + 1} DE ${story.length}`, x + 14, y + 26);
+      ctx.fillText(`${p.title.toUpperCase()} · ${p.npc.name.toUpperCase()}`, x + 12, y + 24);
 
-      ctx.font = "800 19px 'Trebuchet MS', sans-serif";
-      const words = story[state.chapterIdx].split(" ");
-      let line = "", yy = y + 56;
+      ctx.font = "700 15px 'Trebuchet MS', sans-serif";
+      const text = state.dialogue || p.narration;
+      const words = text.split(" ");
+      let line = "", yy = y + 48;
       for (const word of words) {
         const test = line + word + " ";
-        if (ctx.measureText(test).width > w - 28) {
-          ctx.fillText(line.trim(), x + 14, yy);
-          line = word + " ";
-          yy += 26;
-        } else {
-          line = test;
-        }
+        if (ctx.measureText(test).width > w - 24) {
+          ctx.fillText(line.trim(), x + 12, yy);
+          line = word + " "; yy += 21;
+        } else line = test;
       }
-      if (line.trim()) ctx.fillText(line.trim(), x + 14, yy);
+      if (line.trim()) ctx.fillText(line.trim(), x + 12, yy);
     }
 
     function drawCat(c) {
       ctx.save();
-      if (c.invuln > 0 && Math.floor(c.invuln / 5) % 2 === 0) ctx.globalAlpha = 0.5;
       ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
+      ctx.scale(c.facing, 1);
 
-      // Cola animada al correr
-      const wag = Math.sin(state.scroll * 0.12) * 8;
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(-18, 4); ctx.quadraticCurveTo(-36, -12 + wag, -28, -26 + wag); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-18, 4); ctx.quadraticCurveTo(-34, -14, -26, -26); ctx.stroke();
 
       ctx.fillStyle = "#2b2d36"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
       drawBox(-22, -16, 44, 34, 13); ctx.fill(); ctx.stroke();
@@ -277,77 +365,83 @@
       ctx.moveTo(2, -15); ctx.lineTo(11, -30); ctx.lineTo(15, -14);
       ctx.fill(); ctx.stroke();
 
-      ctx.fillStyle = "#ffca3a";
-      ctx.beginPath(); ctx.arc(7, -4, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#16161a"; ctx.fillRect(6, -7, 2.5, 6);
+      ctx.fillStyle = "#ffca3a"; ctx.beginPath(); ctx.arc(6, -4, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#16161a"; ctx.fillRect(5, -7, 2.5, 6);
 
       if (c.paw > 0) {
-        ctx.fillStyle = "#ff595e";
-        ctx.beginPath(); ctx.arc(34, -2, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ff595e"; ctx.beginPath(); ctx.arc(32, -2, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
+      ctx.restore();
+    }
+
+    function drawNpc(npc) {
+      ctx.save();
+      const x = npc.x, y = floorY - 38;
+      ctx.fillStyle = npc.color; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
+      drawBox(x - 18, y, 36, 38, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "900 11px 'Trebuchet MS', sans-serif";
+      ctx.fillText("MIAU", x - 14, y - 8);
       ctx.restore();
     }
 
     function drawBubble(b) {
       ctx.save();
-      ctx.font = "900 21px Impact, 'Trebuchet MS', sans-serif";
-      const w = ctx.measureText(b.text).width + 22;
-      const h = 36;
-      const x = Math.max(18, Math.min(canvas.width - w - 18, b.x));
-      const y = Math.max(155, b.y);
-
+      ctx.font = "900 19px Impact, 'Trebuchet MS', sans-serif";
+      const w = ctx.measureText(b.text).width + 20;
+      const h = 34;
+      const x = Math.max(16, Math.min(canvas.width - w - 16, b.x));
+      const y = Math.max(178, b.y);
       ctx.fillStyle = b.color; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
       drawBox(x, y, w, h, 8); ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = "#16161a";
-      ctx.fillText(b.text, x + 11, y + 26);
+      ctx.fillStyle = "#16161a"; ctx.fillText(b.text, x + 10, y + 24);
       ctx.restore();
     }
 
     function draw() {
-      ctx.save();
-      if (state.shake > 0.5) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
-
+      const p = pages[state.pageIdx];
       ctx.fillStyle = "#efe4ce"; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Viñeta inferior de acción
-      ctx.fillStyle = "#f7efe0";
-      ctx.fillRect(14, 154, canvas.width - 28, 512);
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(12, 178, canvas.width - 24, 490);
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4;
-      ctx.strokeRect(14, 154, canvas.width - 28, 512);
+      ctx.strokeRect(12, 178, canvas.width - 24, 490);
 
-      // Líneas de velocidad (sensación de avance)
-      ctx.strokeStyle = "rgba(22,22,26,0.16)"; ctx.lineWidth = 2;
-      const offset = (state.scroll * 1.4) % 90;
-      for (let x = -offset; x < canvas.width; x += 90) {
-        ctx.beginPath(); ctx.moveTo(x, 220); ctx.lineTo(x + 40, 220); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x + 25, 310); ctx.lineTo(x + 65, 310); ctx.stroke();
+      drawNarrator();
+
+      // Suelo
+      ctx.fillStyle = "#3a3632"; ctx.fillRect(12, floorY, canvas.width - 24, 78);
+      ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(12, floorY); ctx.lineTo(canvas.width - 12, floorY); ctx.stroke();
+
+      // Flecha de pasar página a la derecha
+      if (state.pageIdx < pages.length - 1) {
+        ctx.fillStyle = "#16161a"; ctx.font = "900 16px 'Trebuchet MS', sans-serif";
+        ctx.fillText("PÁG ▶", canvas.width - 68, floorY - 12);
       }
 
-      drawNarratorBox();
-
-      // Suelo con marcas que pasan
-      ctx.fillStyle = "#3a3632"; ctx.fillRect(14, floorY, canvas.width - 28, 82);
-      ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(14, floorY); ctx.lineTo(canvas.width - 14, floorY); ctx.stroke();
-
-      ctx.fillStyle = "#f3ead8";
-      const tileOffset = state.scroll % 64;
-      for (let x = 14 - tileOffset; x < canvas.width - 14; x += 64) {
-        ctx.fillRect(x, floorY + 12, 32, 10);
-      }
-
-      // Obstáculos
-      state.obstacles.forEach((o) => {
+      // Bloques
+      for (const b of state.blocks) {
         ctx.fillStyle = "#f4f1de"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
-        ctx.fillRect(o.x, o.y, o.w, o.h); ctx.strokeRect(o.x, o.y, o.w, o.h);
-      });
+        ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeRect(b.x, b.y, b.w, b.h);
+      }
 
+      drawNpc(p.npc);
       drawCat(state.cat);
       state.bubbles.forEach(drawBubble);
 
       if (grainPattern) { ctx.fillStyle = grainPattern; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-      ctx.restore();
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+      if (saved && Array.isArray(saved.progress) && saved.progress.length === pages.length) {
+        state.progress = saved.progress;
+        loadPage(saved.pageIdx || 0, true);
+      } else {
+        loadPage(0, true);
+      }
+    } catch (_) {
+      loadPage(0, true);
     }
 
     function loop() { update(); draw(); requestAnimationFrame(loop); }
