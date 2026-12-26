@@ -33,12 +33,14 @@
     }
     .stage {
       position: relative; min-height: 0; background: #f3ead8; border: 4px solid #16161a;
-      box-shadow: 5px 5px 0 #16161a; padding: 6px; display: flex;
+      box-shadow: 5px 5px 0 #16161a; padding: 6px; display: flex; overflow: hidden;
     }
     canvas {
       width: 100%; height: 100%; display: block;
       border: 3px solid #16161a; background: #efe4ce; touch-action: none;
+      transition: transform 180ms ease, opacity 180ms ease;
     }
+    canvas.page-turn { transform: translateX(18px) scale(0.985); opacity: 0.72; }
     .modal {
       position: absolute; inset: 14px; z-index: 5;
       background: #fff8e7; border: 4px solid #16161a; box-shadow: 6px 6px 0 #16161a;
@@ -47,12 +49,24 @@
     }
     .modal.open { display: flex; }
     .modal h2 { font-size: 0.95rem; text-transform: uppercase; border-bottom: 3px solid #16161a; padding-bottom: 6px; }
-    .letter-card { background: #ffe66d; border: 2px solid #16161a; padding: 8px 10px; font-size: 0.82rem; line-height: 1.35; }
+    .letter-card { background: #ffe66d; border: 2px solid #16161a; padding: 8px 10px; font-size: 0.8rem; line-height: 1.35; margin-bottom: 6px; }
     .letter-card.locked { background: #e9ecef; color: #6c757d; }
-    .modal-close {
-      align-self: flex-end; background: #16161a; color: #f3ead8; border: 2px solid #16161a;
-      padding: 6px 12px; font-family: inherit; font-weight: 900; cursor: pointer;
+    .map-grid {
+      display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px;
     }
+    .map-cell {
+      border: 2px solid #16161a; background: #fff; font-size: 0.65rem; font-weight: 900;
+      padding: 5px 0; text-align: center; cursor: pointer;
+    }
+    .map-cell.done { background: #a8dadc; }
+    .map-cell.letter { background: #ffe66d; }
+    .map-cell.active { outline: 3px solid #e63946; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: auto; }
+    .modal-btn {
+      background: #16161a; color: #f3ead8; border: 2px solid #16161a;
+      padding: 6px 10px; font-family: inherit; font-size: 0.72rem; font-weight: 900; cursor: pointer;
+    }
+    .modal-btn.alt { background: #ffe66d; color: #16161a; }
     .pads {
       display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.15fr; gap: 6px;
       user-select: none; touch-action: none;
@@ -79,20 +93,24 @@
       <button class="btn-mini" id="resetBtn" type="button">Reset</button>
     </header>
 
-    <div class="loot-bar" aria-label="Coleccionables y cartas">
+    <div class="loot-bar" aria-label="Coleccionables, mapa y cartas">
       <div class="loot-group">
         <span class="badge" id="fishEl">🐟 0</span>
         <span class="badge" id="gemEl">💎 0</span>
       </div>
-      <button class="badge badge-btn" id="lettersBtn" type="button">✉️ 0/5 · LEER</button>
+      <button class="badge badge-btn" id="lettersBtn" type="button">✉️ 0/5 · MAPA</button>
     </div>
 
     <main class="stage">
       <canvas id="game" width="420" height="680"></canvas>
-      <section class="modal" id="lettersModal" aria-label="Fragmentos de la carta">
-        <h2>La Carta del Porche</h2>
+      <section class="modal" id="lettersModal" aria-label="Cartas y mapa de 50 viñetas">
+        <h2>Cartas y Mapa (50 Viñetas)</h2>
         <div id="lettersList"></div>
-        <button class="modal-close" id="closeLettersBtn" type="button">Cerrar</button>
+        <div class="map-grid" id="mapGrid"></div>
+        <div class="modal-actions">
+          <button class="modal-btn alt" id="spinModeBtn" type="button">Giro: Normal</button>
+          <button class="modal-btn" id="closeLettersBtn" type="button">Cerrar</button>
+        </div>
       </section>
     </main>
 
@@ -116,6 +134,8 @@
     const lettersBtn = document.getElementById("lettersBtn");
     const lettersModal = document.getElementById("lettersModal");
     const lettersList = document.getElementById("lettersList");
+    const mapGrid = document.getElementById("mapGrid");
+    const spinModeBtn = document.getElementById("spinModeBtn");
     const closeLettersBtn = document.getElementById("closeLettersBtn");
     const soundBtn = document.getElementById("soundBtn");
     const prevBtn = document.getElementById("prevBtn");
@@ -131,6 +151,7 @@
       "Fragmento 4 (Faroles): «Cuando se enciendan las lámparas, la verja del huerto queda abierta.»",
       "Fragmento 5 (Porche): «Vuelve a casa, pequeña. Tu manta tibia ya está doblada en la cesta.»"
     ];
+    const SPIN_MODES = ["Normal", "Brisa", "Coleccionista"];
 
     // --- Web Audio API con margen para tirirí ---
     let audioCtx = null, sfxEnabled = true, tiririTimer = null;
@@ -209,7 +230,7 @@
       osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + 0.13);
     }
 
-    function scheduleTiriri(delayMs = 340) {
+    function scheduleTiriri(delayMs = 360) {
       if (tiririTimer) clearTimeout(tiririTimer);
       tiririTimer = setTimeout(() => {
         tiririTimer = null;
@@ -244,9 +265,9 @@
       ["Doña Sobre", "bird", "#a8dadc", "Toca las campanas 1 → 2 → 3 en orden para llamar al cartero."],
       ["Tío Sello", "bird", "#3d405b", "¡Las tejas ceden! Salta rápido y toma la llave."],
       ["Clara Veleta", "bird", "#e07a5f", "Rompe la jaula con CRASH! y recoge el recado."],
-      ["Don Canalón", "cat", "#6c757d", "El TP azul te lleva arriba; el ámbar te devuelve."],
+      ["Don Canalón", "cat", "#6c757d", "Sigilo: no golpees con CRASH! cerca del vigilante."],
       ["Marga Teja", "cat", "#9a8c98", "Campanas en orden: 1, 2, 3. ¡Escucha el tono!"],
-      ["Beto Buzón", "dog", "#bc6c25", "Hoy no hace falta CRASH: salta por el puente."],
+      ["Beto Buzón", "dog", "#bc6c25", "Salida a la izquierda: saluda y cruza el borde."],
       ["Nora Chimenea", "owl", "#495057", "Dos jaulas cerraron el paso. ¡Ábrelas con calma!"],
       ["Ramiro Alero", "bird", "#7f5539", "Tejas frágiles en el alero. ¡No te detengas!"],
       ["Sra. Cometa", "bird", "#4ea8de", "¡Carta 1 lista! Completa el enigma y baja al patio."],
@@ -255,9 +276,9 @@
       ["Don Pinza", "hedgehog", "#8d99ae", "Campanas 1 → 2 → 3 entre los tendederos."],
       ["Fina Sábana", "rabbit", "#adb5bd", "Viñeta exprés: habla con MIAU y recoge la llave."],
       ["Lucas Balcón", "cat", "#b5838d", "Suelo frágil: encadena el salto hacia la llave."],
-      ["Vera Maceta", "turtle", "#588157", "Abre la jaula con CRASH! y cruza el TP."],
+      ["Vera Maceta", "turtle", "#588157", "Sigilo en el patio: usa MIAU antes de tocar la jaula."],
       ["Paco Cordel", "mouse", "#6d597a", "Un TP te devuelve atrás; el otro abre el atajo."],
-      ["Celia Jabón", "bird", "#f4a261", "Toca las campanas 1 → 2 → 3 tras saludar."],
+      ["Celia Jabón", "bird", "#f4a261", "Salida a la izquierda tras saludar con MIAU."],
       ["Tito Riego", "frog", "#43aa8b", "Sin CRASH: usa el TP para llegar al cerrojo."],
       ["Inés Baranda", "cat", "#3d405b", "Doble jaula y peldaños que tiemblan."],
       ["Don Brisa", "bird", "#5c677d", "¡Carta 2 lista! Escala el patio y sigue."],
@@ -266,10 +287,10 @@
       ["Miga Brioche", "cat", "#e9c46a", "Rompe el bloque alto y abre la jaula."],
       ["Don Masa", "hedgehog", "#9c6644", "Laberinto de TP en el horno: no te equivoques."],
       ["Sofía Canela", "squirrel", "#bc6c25", "Estantes frágiles: salta ligero y toma la llave."],
-      ["Bruno Harina", "dog", "#8d99ae", "Viñeta exprés: MIAU + llave del mostrador."],
+      ["Bruno Harina", "dog", "#8d99ae", "Sigilo en la plaza: no asustes al vecino con CRASH!"],
       ["Pili Bollo", "mouse", "#dda15e", "Campanas 1 → 2 → 3 antes de abrir la cárcel."],
       ["Leo Levadura", "bird", "#e63946", "Bloque alto + jaula. ¡Sin prisas!"],
-      ["Tía Miel", "bear", "#b07d62", "Sin CRASH: cruza el TP y toma el diamante."],
+      ["Tía Miel", "bear", "#b07d62", "Salida a la izquierda tras cruzar el TP."],
       ["Dante Corteza", "fox", "#e76f51", "Escalones frágiles hasta la cima del mercado."],
       ["Mar Sal", "bird", "#4ea8de", "¡Carta 3 lista! Ya huele a faroles."],
 
@@ -277,10 +298,10 @@
       ["Ada Mecha", "fox", "#6d597a", "Campanas 1 → 2 → 3 en la calle oscura."],
       ["Don Aceite", "mole", "#5c677d", "Jaula con llave dentro: CRASH! y luego recoge."],
       ["Luz Pabilo", "owl", "#9a8c98", "Peldaños frágiles bajo los faroles."],
-      ["Otto Cristal", "hedgehog", "#4ea8de", "Viñeta exprés: saludo y llave del farol."],
+      ["Otto Cristal", "hedgehog", "#4ea8de", "Sigilo nocturno: habla con MIAU y toma la llave."],
       ["Nube Farol", "cat", "#4a4e69", "Campanas 1 → 2 → 3 + doble cárcel."],
-      ["Ciro Chispa", "fox", "#bc6c25", "Sin CRASH: usa el TP para rodear el bloqueo."],
-      ["Tessa Sombra", "owl", "#3d405b", "Laberinto de TP y tres llaves en el callejón."],
+      ["Ciro Chispa", "fox", "#bc6c25", "Salida a la izquierda tras rodear el bloqueo."],
+      ["Tessa Sombra", "owl", "#3d405b", "Laberinto de TP y llave en el callejón."],
       ["Remi Umbral", "dog", "#6c757d", "Estantes frágiles antes del arco del jardín."],
       ["Sra. Lucero", "deer", "#c9ada7", "¡Carta 4 lista! Último capítulo por delante."],
 
@@ -288,12 +309,12 @@
       ["Flora Semilla", "rabbit", "#a3b18a", "Laberinto de TP del huerto: elige el portal bueno."],
       ["Simón Tomate", "mouse", "#e63946", "Jaula con doble CRASH! y llave en la repisa."],
       ["Clara Lavanda", "cat", "#6d597a", "Escalones frágiles en el jardín."],
-      ["Braulio Musgo", "turtle", "#3a5a40", "Viñeta exprés: MIAU y puerta abierta."],
+      ["Braulio Musgo", "turtle", "#3a5a40", "Sigilo en el huerto: MIAU y puerta abierta."],
       ["Mía Enredadera", "squirrel", "#bc6c25", "Campanas 1 → 2 → 3 + TP cruzado."],
-      ["Noé Campana", "bird", "#f4a261", "Sin CRASH: encadena portales hasta la llave."],
+      ["Noé Campana", "bird", "#f4a261", "Salida a la izquierda tras encadenar portales."],
       ["Rosi Campanilla", "giraffe", "#e9c46a", "Penúltimo enigma: frágiles + jaula."],
       ["Don Felpudo", "dog", "#7f5539", "Último puzle: campanas 1 → 2 → 3 y cárcel."],
-      ["Dueña / Cesta", "home", "#e63946", "¡Carta 5 lista! Bienvenida a casa, Ceniza."]
+      ["Porche de Ceniza", "home", "#e63946", "¡Todos los vecinos vinieron a recibirte en el porche!"]
     ];
 
     const MODES = ["express", "bells", "fragile", "cage", "tpMaze"];
@@ -336,9 +357,16 @@
       const mode = index === 49 ? "express" : MODES[(index * 2 + chIdx) % MODES.length];
       const arch = ARCH_ORDER[(index * 3 + chIdx) % ARCH_ORDER.length];
       const platforms = buildArchetypePlatforms(arch, index).map((pl, i) => ({
-        ...pl,
-        fragile: mode === "fragile" && i > 0
+        ...pl, fragile: mode === "fragile" && i > 0
       }));
+
+      // Posiciones variadas para NPCs (suelo, repisa o paseo)
+      const npcOnShelf = index % 5 === 2 && index !== 49;
+      const baseNpcX = index % 7 === 6 ? 112 : (index % 4 === 1 ? 286 : 332);
+      const baseNpcY = npcOnShelf ? platforms[platforms.length - 1].y : floorY;
+      const patrolRange = index % 6 === 3 ? 28 : 0;
+      const stealth = index % 10 === 4 && index !== 49;
+      const exitSide = index === 49 ? "none" : (index % 10 === 6 ? "left" : "right");
 
       const bells = mode === "bells"
         ? platforms.slice(0, 3).map((pl, i) => ({ id: i, x: pl.x + pl.w / 2 - 12, y: pl.y - 34 }))
@@ -349,15 +377,15 @@
         { ax: 130, ay: floorY - 24, bx: 48, by: floorY - 24, color: "#e63946", good: false }
       ] : [];
 
-      const topBlocks = (mode === "cage" && chIdx >= 2)
+      const topBlocks = (mode === "cage" && chIdx >= 2 && !stealth)
         ? [{ x: platforms[1].x + 22, y: platforms[1].y - 34, w: 34, h: 34, hp: chIdx === 4 ? 2 : 1 }]
         : [];
 
-      const keys = (mode === "express" || mode === "bells")
+      const keys = (mode === "express" || mode === "bells" || stealth)
         ? [{ x: platforms[platforms.length - 1].x + 35, y: platforms[platforms.length - 1].y - 30, caged: false }]
         : [{ x: platforms[0].x + 35, y: platforms[0].y - 30, caged: mode === "cage" }];
 
-      const cages = (mode === "cage" || mode === "fragile")
+      const cages = ((mode === "cage" || mode === "fragile") && !stealth)
         ? [{ x: 185, y: floorY - 44, w: 46, h: 44, hp: index >= 42 ? 2 : 1 }]
         : [];
 
@@ -365,28 +393,26 @@
       const loot = { type: chIdx <= 1 ? "fish" : "gem", x: bonusPl.x + bonusPl.w / 2 - 11, y: bonusPl.y - 54 };
 
       return {
-        num: index + 1,
-        title: `${ch.name} · ${index + 1}`,
+        num: index + 1, title: `${ch.name} · ${index + 1}`,
         bg: ch.bg, platColor: ch.plat, leaf: ch.leaf, wind: ch.wind,
-        mode, npcKind,
-        npc: { name: npcName, x: 332, color: npcColor, talk: npcTalk },
+        mode, stealth, exitSide, npcKind,
+        npc: { name: npcName, x: baseNpcX, baseX: baseNpcX, y: baseNpcY, patrolRange, color: npcColor, talk: npcTalk },
         platforms, bells, portals, topBlocks, keys, cages, loot,
         letterIdx: LETTER_PAGES.indexOf(index),
         narration: npcTalk,
         doneText: index === TOTAL_PAGES - 1
-          ? "¡La 5.ª carta está completa! Ceniza volvió a su porche."
-          : "¡Enigma resuelto! Cruza a la derecha ▶"
+          ? "¡Porche completo! Todos los vecinos celebran con Ceniza."
+          : exitSide === "left"
+            ? "¡Listo! Cruza a la izquierda para la siguiente viñeta ◀"
+            : "¡Enigma resuelto! Cruza a la derecha ▶"
       };
     }
 
     const pages = Array.from({ length: TOTAL_PAGES }, (_, i) => buildPage(i));
 
-    // Partículas ambientales por capítulo
     const particles = Array.from({ length: 14 }, (_, i) => ({
-      x: (i * 37) % canvas.width,
-      y: 180 + (i * 41) % 380,
-      r: 2.5 + (i % 3),
-      spd: 0.5 + (i % 4) * 0.2
+      x: (i * 37) % canvas.width, y: 180 + (i * 41) % 380,
+      r: 2.5 + (i % 3), spd: 0.5 + (i % 4) * 0.2
     }));
 
     function drawBox(x, y, w, h, r = 8) {
@@ -407,8 +433,8 @@
     gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const SAVE_KEY = "carta_porche_50_v4";
-    const nextBadgeRect = { x: canvas.width - 88, y: floorY - 42, w: 70, h: 28 };
+    const SAVE_KEY = "carta_porche_50_v5";
+    const exitBadgeRect = { x: canvas.width - 88, y: floorY - 42, w: 72, h: 28 };
 
     function makeProgress() {
       return pages.map(() => ({
@@ -419,7 +445,7 @@
     }
 
     const state = {
-      pageIdx: 0, turnLock: false, tpCooldown: 0,
+      pageIdx: 0, spinMode: 0, turnLock: false, tpCooldown: 0, shake: 0, tick: 0,
       progress: makeProgress(),
       cat: { x: 28, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0, blush: 0 },
       fragileTimers: [], topBlocks: [], cages: [], bubbles: [], dialogue: ""
@@ -437,7 +463,7 @@
     function saveState() {
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
-          pageIdx: state.pageIdx, progress: state.progress, totals: getTotals()
+          pageIdx: state.pageIdx, spinMode: state.spinMode, progress: state.progress
         }));
       } catch (_) {}
     }
@@ -455,7 +481,7 @@
 
     const STEP_LABELS = {
       talk: "1·MIAU", bells: "CAMPANAS", tp: "USA TP",
-      topBlocks: "BLOQUE", keys: "LLAVE", cages: "CÁRCEL", done: "LIBRE ▶"
+      topBlocks: "BLOQUE", keys: "LLAVE", cages: "CÁRCEL", done: "LIBRE"
     };
 
     function isPageDone(idx) { return currentStepName(idx) === "done"; }
@@ -463,8 +489,10 @@
     function loadPage(idx, fromLeft = true) {
       state.pageIdx = Math.max(0, Math.min(TOTAL_PAGES - 1, idx));
       state.turnLock = true; state.tpCooldown = 0;
-      const p = pages[state.pageIdx], pr = state.progress[state.pageIdx];
+      canvas.classList.add("page-turn");
+      setTimeout(() => canvas.classList.remove("page-turn"), 180);
 
+      const p = pages[state.pageIdx], pr = state.progress[state.pageIdx];
       state.cat.x = fromLeft ? 28 : canvas.width - 96;
       state.cat.y = floorY - state.cat.h;
       state.cat.vy = 0; state.cat.onGround = true;
@@ -483,26 +511,48 @@
       const t = getTotals();
       const ch = Math.floor(state.pageIdx / 10) + 1;
       pageEl.textContent = `PÁG ${state.pageIdx + 1}/${TOTAL_PAGES}`;
-      stepEl.textContent = state.pageIdx === TOTAL_PAGES - 1 && step === "done" ? "¡CASA!" : STEP_LABELS[step];
+      stepEl.textContent = state.pageIdx === TOTAL_PAGES - 1 && step === "done" ? "¡PORCHE!" : STEP_LABELS[step];
       capBtn.textContent = `CAP ${ch}`;
       fishEl.textContent = `🐟 ${t.fish}`;
       gemEl.textContent = `💎 ${t.gems}`;
-      lettersBtn.textContent = `✉️ ${t.letters}/5 · LEER`;
+      lettersBtn.textContent = `✉️ ${t.letters}/5 · MAPA`;
+      spinModeBtn.textContent = `Giro: ${SPIN_MODES[state.spinMode]}`;
     }
 
-    function renderLettersModal() {
+    function renderModal() {
       lettersList.innerHTML = LETTER_PAGES.map((pg, i) => {
         const unlocked = state.progress[pg]?.letterGot;
         return `<div class="letter-card ${unlocked ? "" : "locked"}">${unlocked ? LETTER_TEXTS[i] : `Fragmento ${i + 1} · Completa la página ${pg + 1}`}</div>`;
       }).join("");
+
+      mapGrid.innerHTML = pages.map((p, i) => {
+        const pr = state.progress[i];
+        const cls = ["map-cell"];
+        if (i === state.pageIdx) cls.push("active");
+        if (pr.letterGot) cls.push("letter");
+        else if (pr.done) cls.push("done");
+        return `<button class="${cls.join(" ")}" data-pg="${i}" type="button">${i + 1}</button>`;
+      }).join("");
     }
 
-    lettersBtn.addEventListener("click", () => { renderLettersModal(); lettersModal.classList.add("open"); });
+    mapGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pg]");
+      if (!btn) return;
+      lettersModal.classList.remove("open");
+      loadPage(Number(btn.dataset.pg), true);
+    });
+
+    spinModeBtn.addEventListener("click", () => {
+      state.spinMode = (state.spinMode + 1) % SPIN_MODES.length;
+      updateHud(); saveState();
+      addBubble(80, 290, `MODO: ${SPIN_MODES[state.spinMode].toUpperCase()}`, "#ffe66d");
+    });
+
+    lettersBtn.addEventListener("click", () => { renderModal(); lettersModal.classList.add("open"); });
     closeLettersBtn.addEventListener("click", () => lettersModal.classList.remove("open"));
     capBtn.addEventListener("click", () => {
       const ch = Math.floor(state.pageIdx / 10) + 1;
-      const nextCh = ch >= 5 ? 0 : ch * 10;
-      loadPage(nextCh, true);
+      loadPage(ch >= 5 ? 0 : ch * 10, true);
     });
 
     function checkDone() {
@@ -512,7 +562,7 @@
         if (p.letterIdx >= 0) pr.letterGot = true;
         state.dialogue = p.doneText;
         addBubble(88, 305, p.letterIdx >= 0 ? "¡CARTA LEÍDA!" : "¡LISTO!", "#a8dadc");
-        scheduleTiriri(340);
+        scheduleTiriri(360);
         saveState();
       }
       updateHud();
@@ -543,10 +593,10 @@
       const c = state.cat, p = pages[state.pageIdx];
       c.blush = 36;
       addBubble(c.x, c.y - 52, "¡MIAU!", "#ffe66d");
-      if (Math.abs(c.x - p.npc.x) < 175) {
+      if (Math.hypot(c.x - p.npc.x, c.y - (p.npc.y - 36)) < 190) {
         state.progress[state.pageIdx].talked = true;
         state.dialogue = `${p.npc.name}: "${p.npc.talk}"`;
-        addBubble(p.npc.x - 42, floorY - 122, "¡TE OIGO!", "#fff");
+        addBubble(p.npc.x - 42, p.npc.y - 118, "¡TE OIGO!", "#fff");
         checkDone();
       }
     });
@@ -560,6 +610,13 @@
       c.paw = 14;
       addBubble(c.x + c.facing * 24, c.y - 52, "CRASH!", "#ff595e");
 
+      if (p.stealth && Math.hypot(c.x - p.npc.x, c.y - (p.npc.y - 36)) < 130) {
+        pr.talked = false;
+        state.shake = 10;
+        addBubble(54, 330, "¡SIGILO ROTO! USA MIAU", "#ff595e");
+        playCrash(); updateHud(); return;
+      }
+
       let hit = false;
       p.keys.forEach((k, idx) => {
         if (k.caged && !pr.keysUnlocked.includes(idx)) {
@@ -572,7 +629,7 @@
       for (let i = state.topBlocks.length - 1; i >= 0; i--) {
         const b = state.topBlocks[i];
         if (Math.abs(b.x - c.x) < 88 && Math.abs(b.y - c.y) < 88) {
-          b.curHp--; hit = true;
+          b.curHp--; hit = true; state.shake = 8;
           if (b.curHp <= 0) { state.topBlocks.splice(i, 1); pr.topBroken++; addBubble(b.x - 14, b.y - 45, "CRASH!", "#ffe66d"); }
           else addBubble(b.x - 18, b.y - 45, "¡GRIETA!", "#ffd166");
         }
@@ -581,7 +638,7 @@
         const cg = state.cages[i];
         if (Math.abs(cg.x - c.x) < 92 && Math.abs(cg.y - c.y) < 92) {
           if (pr.keysGot.length < p.keys.length) { addBubble(cg.x - 45, cg.y - 46, "¡FALTA LLAVE!", "#ffca3a"); return; }
-          cg.curHp--; hit = true;
+          cg.curHp--; hit = true; state.shake = 9;
           if (cg.curHp <= 0) { state.cages.splice(i, 1); pr.cagesOpen++; addBubble(cg.x - 20, cg.y - 46, "¡LIBRE!", "#a8dadc"); }
           else addBubble(cg.x - 26, cg.y - 46, "¡OTRO CRASH!", "#ffd166");
         }
@@ -591,7 +648,8 @@
     ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btnCrash.addEventListener(ev, () => btnCrash.classList.remove("active")));
 
     function tryAdvancePage() {
-      if (state.pageIdx >= TOTAL_PAGES - 1) return;
+      const p = pages[state.pageIdx];
+      if (state.pageIdx >= TOTAL_PAGES - 1 || p.exitSide === "none") return;
       if (!isPageDone(state.pageIdx)) {
         addBubble(65, 360, `FALTA: ${STEP_LABELS[currentStepName(state.pageIdx)]}`, "#ffca3a");
         return;
@@ -603,7 +661,7 @@
       const rect = canvas.getBoundingClientRect();
       const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
       const py = ((e.clientY - rect.top) / rect.height) * canvas.height;
-      const r = nextBadgeRect;
+      const r = exitBadgeRect;
       if (px >= r.x - 16 && px <= r.x + r.w + 16 && py >= r.y - 16 && py <= r.y + r.h + 16) tryAdvancePage();
     });
 
@@ -611,11 +669,19 @@
     resetBtn.addEventListener("click", () => { state.progress = makeProgress(); loadPage(0, true); });
 
     function update() {
+      state.tick++;
+      if (state.shake > 0) state.shake--;
       const c = state.cat, p = pages[state.pageIdx], pr = state.progress[state.pageIdx];
       if (state.tpCooldown > 0) state.tpCooldown--;
 
+      // NPC paseo suave
+      if (p.npc.patrolRange > 0) {
+        p.npc.x = p.npc.baseX + Math.sin(state.tick * 0.025) * p.npc.patrolRange;
+      }
+
+      const windForce = state.spinMode === 1 ? p.wind * 2.4 : p.wind;
       for (const pt of particles) {
-        pt.x += p.wind + Math.sin(pt.y * 0.03) * 0.25;
+        pt.x += windForce + Math.sin(pt.y * 0.03) * 0.25;
         pt.y += pt.spd;
         if (pt.y > floorY - 8) { pt.y = 178; pt.x = (pt.x + 90) % (canvas.width - 24); }
         if (pt.x < 16) pt.x = canvas.width - 24;
@@ -634,7 +700,7 @@
       input.jump = false;
 
       const prevBottom = c.y + c.h;
-      c.vy += 0.65; c.x += c.vx; c.y += c.vy;
+      c.vy += 0.65; c.x += c.vx + (state.spinMode === 1 ? windForce * 0.22 : 0); c.y += c.vy;
 
       c.onGround = false;
       if (c.vy >= 0) {
@@ -650,7 +716,6 @@
       }
       if (c.y >= floorY - c.h) { c.y = floorY - c.h; c.vy = 0; c.onGround = true; }
 
-      // Campanas en orden
       p.bells.forEach((b) => {
         if (Math.hypot((c.x + c.w / 2) - (b.x + 12), (c.y + c.h / 2) - (b.y + 12)) < 36) {
           const expected = pr.bellsHit.length;
@@ -665,7 +730,6 @@
         }
       });
 
-      // Portales TP
       if (state.tpCooldown === 0) {
         for (const pt of p.portals) {
           const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
@@ -679,7 +743,6 @@
         }
       }
 
-      // Llaves
       p.keys.forEach((k, idx) => {
         if (pr.keysGot.includes(idx)) return;
         if (Math.hypot((c.x + c.w / 2) - (k.x + 12), (c.y + c.h / 2) - (k.y + 12)) < 38) {
@@ -696,11 +759,14 @@
       }
 
       if (state.turnLock && c.x > 72 && c.x < canvas.width - 135) state.turnLock = false;
-      if (!state.turnLock) {
-        if (c.x + c.w >= canvas.width - 24) {
+      if (!state.turnLock && p.exitSide !== "none") {
+        if (p.exitSide === "right" && c.x + c.w >= canvas.width - 24) {
           if (isPageDone(state.pageIdx) && state.pageIdx < TOTAL_PAGES - 1) loadPage(state.pageIdx + 1, true);
           else { c.x = canvas.width - 24 - c.w; addBubble(canvas.width - 215, floorY - 120, `FALTA: ${STEP_LABELS[currentStepName(state.pageIdx)]}`, "#ffca3a"); }
-        } else if (c.x <= 24 && state.pageIdx > 0) loadPage(state.pageIdx - 1, false);
+        } else if (p.exitSide === "left" && c.x <= 24) {
+          if (isPageDone(state.pageIdx) && state.pageIdx < TOTAL_PAGES - 1) loadPage(state.pageIdx + 1, true);
+          else { c.x = 24; addBubble(36, floorY - 120, `FALTA: ${STEP_LABELS[currentStepName(state.pageIdx)]}`, "#ffca3a"); }
+        }
       }
       c.x = Math.max(14, Math.min(canvas.width - 14 - c.w, c.x));
 
@@ -762,7 +828,7 @@
 
     function drawNpc(p, talked) {
       ctx.save();
-      const x = p.npc.x, y = floorY;
+      const x = p.npc.x, y = p.npc.y;
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3; ctx.fillStyle = p.npc.color;
       switch (p.npcKind) {
         case "bird":
@@ -800,7 +866,7 @@
         default:
           drawBox(x - 19, y - 40, 38, 40, 12); ctx.fill(); ctx.stroke();
       }
-      const label = talked ? "✓" : "MIAU";
+      const label = p.stealth && !talked ? "🤫" : (talked ? "✓" : "MIAU");
       ctx.font = "900 12px 'Trebuchet MS', sans-serif";
       const bw = ctx.measureText(label).width + 14;
       const badgeY = p.npcKind === "giraffe" ? y - 104 : y - 78;
@@ -808,6 +874,18 @@
       ctx.fillStyle = talked ? "#a8dadc" : "#fff"; ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#16161a"; ctx.fillText(label, x - bw / 2 + 7, badgeY + 15);
       ctx.restore();
+    }
+
+    function drawPorchCelebration() {
+      const guests = [
+        { x: 96, color: "#8d99ae" }, { x: 158, color: "#e07a5f" },
+        { x: 264, color: "#bc6c25" }, { x: 326, color: "#ffb703" }
+      ];
+      for (const g of guests) {
+        const hop = Math.abs(Math.sin(state.tick * 0.08 + g.x)) * 8;
+        ctx.fillStyle = g.color; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 2.5;
+        drawBox(g.x - 14, floorY - 34 - hop, 28, 34, 10); ctx.fill(); ctx.stroke();
+      }
     }
 
     function drawBells(bells, hitIds) {
@@ -885,11 +963,13 @@
 
     function draw() {
       const p = pages[state.pageIdx], pr = state.progress[state.pageIdx], unlocked = isPageDone(state.pageIdx);
+      ctx.save();
+      if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+
       ctx.fillStyle = "#efe4ce"; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = p.bg; ctx.fillRect(12, 166, canvas.width - 24, 502);
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4; ctx.strokeRect(12, 166, canvas.width - 24, 502);
 
-      // Partículas de viento/hojas
       ctx.fillStyle = p.leaf;
       for (const pt of particles) { ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
 
@@ -908,14 +988,17 @@
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(12, floorY); ctx.lineTo(canvas.width - 12, floorY); ctx.stroke();
 
-      if (state.pageIdx < TOTAL_PAGES - 1) {
-        const r = nextBadgeRect;
+      if (state.pageIdx < TOTAL_PAGES - 1 && p.exitSide !== "none") {
+        const r = exitBadgeRect;
+        const bx = p.exitSide === "left" ? 20 : r.x;
         ctx.fillStyle = unlocked ? "#a8dadc" : "#ced4da"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 2.5;
-        drawBox(r.x, r.y, r.w, r.h, 6); ctx.fill(); ctx.stroke();
+        drawBox(bx, r.y, r.w, r.h, 6); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#16161a"; ctx.font = "900 12px 'Trebuchet MS', sans-serif";
-        ctx.fillText(unlocked ? "PÁG ▶" : "🔒 PÁG", r.x + 10, r.y + 18);
+        const tag = p.exitSide === "left" ? (unlocked ? "◀ PÁG" : "🔒 ◀") : (unlocked ? "PÁG ▶" : "🔒 PÁG");
+        ctx.fillText(tag, bx + 10, r.y + 18);
       }
 
+      if (state.pageIdx === TOTAL_PAGES - 1 && unlocked) drawPorchCelebration();
       drawBells(p.bells, pr.bellsHit);
       drawPortals(p.portals);
       if (!pr.lootGot) drawLoot(p.loot);
@@ -927,12 +1010,15 @@
       state.bubbles.forEach(drawBubble);
 
       if (grainPattern) { ctx.fillStyle = grainPattern; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      ctx.restore();
     }
 
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
       if (saved && Array.isArray(saved.progress) && saved.progress.length === TOTAL_PAGES) {
-        state.progress = saved.progress; loadPage(saved.pageIdx || 0, true);
+        state.progress = saved.progress;
+        state.spinMode = saved.spinMode || 0;
+        loadPage(saved.pageIdx || 0, true);
       } else loadPage(0, true);
     } catch (_) { loadPage(0, true); }
 
