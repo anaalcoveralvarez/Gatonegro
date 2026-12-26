@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Ceniza y la Tinta Perdida</title>
+  <title>El Camino de Ceniza · 50 Viñetas</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -20,7 +20,7 @@
     .hud {
       display: flex; align-items: center; justify-content: space-between; gap: 5px;
       background: #f3ead8; border: 3px solid #16161a; box-shadow: 4px 4px 0 #16161a;
-      padding: 6px 7px; font-weight: 900; font-size: 0.74rem; text-transform: uppercase;
+      padding: 6px 7px; font-weight: 900; font-size: 0.72rem; text-transform: uppercase;
     }
     .badge { background: #fff; border: 2px solid #16161a; padding: 2px 6px; white-space: nowrap; }
     .btn-mini {
@@ -53,8 +53,8 @@
 <body>
   <div class="app">
     <header class="hud">
-      <span class="badge" id="pageEl">PÁG 1/8</span>
-      <span class="badge" id="questEl">CONFLICTO</span>
+      <span class="badge" id="pageEl">PÁG 1/50</span>
+      <span class="badge" id="questEl">PISTAS</span>
       <button class="btn-mini" id="prevBtn" type="button">◀</button>
       <button class="btn-mini" id="resetBtn" type="button">Reset</button>
     </header>
@@ -81,95 +81,116 @@
     const resetBtn = document.getElementById("resetBtn");
 
     const floorY = 585;
+    const TOTAL_PAGES = 50;
 
-    const pages = [
-      {
-        title: "El Tejado Mudo",
-        kind: "pigeon",
-        bg: "#f7efe0",
-        npc: { name: "Don Palomo", x: 315, color: "#8d99ae", talk: "¡Ey, Ceniza! Subí la llave al tejadillo y esta caja traba el paso. Habla, toma la llave y rómpela." },
-        narration: "Conoce a Don Palomo (MIAU), sube por los escalones a por la llave y rompe la caja.",
-        keys: [{ x: 225, y: 462 }],
-        blocks: [{ x: 165, y: floorY - 36, kind: "crate" }],
-        doneText: "¡Cerrojo abierto! Ya puedes pasar a la siguiente viñeta ▶"
-      },
-      {
-        title: "La Chimenea de Tinta",
-        kind: "owl",
-        bg: "#ece4d5",
-        npc: { name: "Búho Borrón", x: 325, color: "#6d597a", talk: "Dos manchas de tinta sellaron el tiro. Recoge la llave de arriba y límpialas." },
-        narration: "Búho Borrón vigila el hollín. Consigue la llave y borra las 2 manchas.",
-        keys: [{ x: 120, y: 445 }],
-        blocks: [{ x: 185, y: floorY - 36, kind: "ink" }, { x: 245, y: floorY - 36, kind: "ink" }],
-        doneText: "¡Tiro despejado! La viñeta 3 te espera a la derecha."
-      },
-      {
-        title: "Patio de las Tazas",
-        kind: "teapot",
-        bg: "#f5ead6",
-        npc: { name: "Doña Tetera", x: 320, color: "#e07a5f", talk: "Se me cayó la llave entre dos repisas. Habla conmigo, recógela y aparta las piezas." },
-        narration: "Salta por los escalones del patio, habla con Doña Tetera y despeja el paso.",
-        keys: [{ x: 265, y: 425 }],
-        blocks: [{ x: 140, y: floorY - 36, kind: "crate" }, { x: 215, y: floorY - 36, kind: "ink" }],
-        doneText: "¡Porcelana en su sitio! Avanza a la derecha."
-      },
-      {
-        title: "Callejón del Eco",
-        kind: "crow",
-        bg: "#e5decb",
-        npc: { name: "Cuervo Letra", x: 322, color: "#3d405b", talk: "El eco se escondió en lo alto. Di MIAU, toma las 2 llaves y rompe el bloque." },
-        narration: "Las paredes repiten sílabas. Habla con Cuervo Letra y reúne las 2 llaves.",
-        keys: [{ x: 115, y: 470 }, { x: 235, y: 385 }],
-        blocks: [{ x: 185, y: floorY - 36, kind: "ink" }],
-        doneText: "¡Las vocales volvieron! Sigue a la derecha."
-      },
-      {
-        title: "Azotea del Reloj",
-        kind: "mouse",
-        bg: "#f2e7d2",
-        npc: { name: "Ratón Tic", x: 320, color: "#b5838d", talk: "El péndulo se trabó con la llave. Habla, recógela y suelta los 2 engranajes." },
-        narration: "Escala las repisas del reloj y libera los 2 bloqueos.",
-        keys: [{ x: 180, y: 410 }],
-        blocks: [{ x: 150, y: floorY - 36, kind: "gear" }, { x: 225, y: floorY - 36, kind: "gear" }],
-        doneText: "¡Tic-tac! El tiempo vuelve a correr."
-      },
-      {
-        title: "Balcón de Viñetas",
-        kind: "catNpc",
-        bg: "#f8f0e1",
-        npc: { name: "Gata Tinta", x: 320, color: "#4a4e69", talk: "Compartimos margen. Habla conmigo, recoge la llave del balcón y rompe la barrera." },
-        narration: "Otra gata mira la ciudad. Resuelve el encargo del balcón.",
-        keys: [{ x: 250, y: 450 }],
-        blocks: [{ x: 175, y: floorY - 36, kind: "crate" }],
-        doneText: "¡Dúo listo! La imprenta ya se ve al fondo."
-      },
-      {
-        title: "La Imprenta Dormida",
-        kind: "roller",
-        bg: "#e9dfc8",
-        npc: { name: "Viejo Rodillo", x: 322, color: "#5c677d", talk: "La llave cayó sobre el rodillo. Habla, recógela y rompe las 2 piezas trabadas." },
-        narration: "Despierta las máquinas de la imprenta para abrir la última página.",
-        keys: [{ x: 130, y: 430 }, { x: 240, y: 365 }],
-        blocks: [{ x: 195, y: floorY - 36, kind: "gear" }],
-        doneText: "¡Rodillos girando! Última viñeta abierta."
-      },
-      {
-        title: "La Última Viñeta",
-        kind: "eraser",
-        bg: "#fff6e5",
-        npc: { name: "El Borrador", x: 320, color: "#e63946", talk: "Soy el final en blanco. Habla, toma la llave final y borra el último bloqueo." },
-        narration: "Último conflicto: devuelve el color a la tira.",
-        keys: [{ x: 210, y: 420 }],
-        blocks: [{ x: 165, y: floorY - 36, kind: "ink" }],
-        doneText: "¡HISTORIA COMPLETA! Ceniza devolvió la tinta a la ciudad."
+    const chapters = [
+      { name: "Los Tejados",      bg: "#f7efe0", plat: "#7f5539", npcKind: "pigeon", color: "#8d99ae" },
+      { name: "Los Patios",       bg: "#f4ead5", plat: "#6c584c", npcKind: "teapot", color: "#e07a5f" },
+      { name: "El Mercado",       bg: "#efe3ca", plat: "#9c6644", npcKind: "mouse",  color: "#b5838d" },
+      { name: "Los Faroles",      bg: "#e6decb", plat: "#4a4e69", npcKind: "owl",    color: "#6d597a" },
+      { name: "Jardín de Casa",   bg: "#fff4e0", plat: "#588157", npcKind: "catNpc", color: "#4a4e69" }
+    ];
+
+    const npcNames = [
+      "Don Palomo", "Doña Tetera", "Ratón Migas", "Búho Teja", "Gata Sol",
+      "Señor Canalón", "Lola Maceta", "Tío Trapo", "Clara Veleta", "Paco Cordel"
+    ];
+
+    function seededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function buildPage(index) {
+      const rand = seededRandom(1000 + index * 97);
+      const chIdx = Math.min(4, Math.floor(index / 10));
+      const ch = chapters[chIdx];
+      const npcName = npcNames[index % npcNames.length];
+      const stepInChapter = (index % 10) + 1;
+
+      // Escalones únicos por página (progresivos)
+      const platCount = index < 5 ? 2 : index < 20 ? 3 : 4;
+      const platforms = [];
+      for (let i = 0; i < platCount; i++) {
+        const w = Math.max(76, 128 - Math.floor(index / 5) * 4 - Math.floor(rand() * 18));
+        const x = 36 + Math.floor(rand() * (canvas.width - w - 96));
+        const y = floorY - 76 - i * 58 - Math.floor(rand() * 16);
+        platforms.push({ x, y: Math.max(245, y), w, h: 15 });
       }
-    ];
+      platforms.sort((a, b) => b.y - a.y);
 
-    const platforms = [
-      { x: 75,  y: 495, w: 115, h: 16 },
-      { x: 205, y: 430, w: 120, h: 16 },
-      { x: 110, y: 365, w: 110, h: 16 }
-    ];
+      // Llaves colocadas sobre escalones reales
+      const keyCount = index < 3 ? 1 : index < 18 ? 2 : index < 38 ? 3 : 4;
+      const keys = [];
+      for (let k = 0; k < keyCount; k++) {
+        const pl = platforms[k % platforms.length];
+        keys.push({
+          x: Math.min(canvas.width - 52, Math.max(24, pl.x + pl.w / 2 - 12)),
+          y: pl.y - 30
+        });
+      }
+
+      // Obstáculos en el suelo
+      const blockCount = index < 4 ? 1 : index < 22 ? 2 : 3;
+      const blocks = [];
+      for (let b = 0; b < blockCount; b++) {
+        const kinds = ["crate", "basket", "stone"];
+        blocks.push({
+          x: 115 + b * 54 + Math.floor(rand() * 14),
+          y: floorY - 36,
+          w: 36, h: 36,
+          kind: kinds[(index + b) % kinds.length]
+        });
+      }
+
+      // Enigma lógico progresivo
+      const requireTalkBeforeSmash = index >= 6 && index % 2 === 0;
+      const requireKeysBeforeSmash = index >= 12 && index % 3 === 0;
+
+      const talkLines = [
+        `¡Qué alegría verte, Ceniza! Trae las ${keyCount} llave${keyCount > 1 ? "s" : ""} de los escalones y aparta lo del suelo.`,
+        `Hoy el viento movió las repisas. Sube con calma, reúne las llaves y abre el paso.`,
+        `Si te lías, mira el cartel: cada escalón tiene su llave antes de limpiar la acera.`
+      ];
+
+      let ruleHint = "Habla (MIAU), toma las llaves y limpia el suelo.";
+      if (requireTalkBeforeSmash && requireKeysBeforeSmash) {
+        ruleHint = "Enigma: 1) MIAU  2) Llaves  3) ¡PAW! en el suelo.";
+      } else if (requireTalkBeforeSmash) {
+        ruleHint = "Enigma: habla con MIAU ANTES de romper nada.";
+      } else if (requireKeysBeforeSmash) {
+        ruleHint = "Enigma: recoge todas las llaves ANTES de usar ¡PAW!.";
+      }
+
+      return {
+        num: index + 1,
+        title: `${ch.name} · Viñeta ${stepInChapter}`,
+        bg: ch.bg,
+        platColor: ch.plat,
+        npcKind: ch.npcKind,
+        npc: {
+          name: npcName,
+          x: 325,
+          color: ch.color,
+          talk: talkLines[index % talkLines.length]
+        },
+        narration: `Ceniza avanza hacia casa. ${ruleHint}`,
+        doneText: index === TOTAL_PAGES - 1
+          ? "¡Llegaste al porche! La cesta de mimbre te esperaba, Ceniza."
+          : "¡Enigma resuelto! Cruza a la derecha para la siguiente página ▶",
+        platforms,
+        keys,
+        blocks,
+        requireTalkBeforeSmash,
+        requireKeysBeforeSmash
+      };
+    }
+
+    const pages = Array.from({ length: TOTAL_PAGES }, (_, i) => buildPage(i));
 
     function drawBox(x, y, w, h, r = 8) {
       ctx.beginPath();
@@ -184,15 +205,15 @@
     for (let i = 0; i < img.data.length; i += 4) {
       const v = Math.random() > 0.5 ? 255 : 0;
       img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v;
-      img.data[i + 3] = Math.floor(Math.random() * 24);
+      img.data[i + 3] = Math.floor(Math.random() * 23);
     }
     gctx.putImageData(img, 0, 0);
     const grainPattern = ctx.createPattern(grainCanvas, "repeat");
 
-    const SAVE_KEY = "ceniza_comic_save_v4";
+    const SAVE_KEY = "camino_ceniza_50_v1";
     const nextBadgeRect = { x: canvas.width - 88, y: floorY - 42, w: 70, h: 28 };
 
-    function makeFreshProgress() {
+    function makeProgress() {
       return pages.map((p) => ({
         talked: false,
         keysGot: [],
@@ -206,8 +227,8 @@
     const state = {
       pageIdx: 0,
       turnLock: false,
-      progress: makeFreshProgress(),
-      cat: { x: 36, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0 },
+      progress: makeProgress(),
+      cat: { x: 32, y: floorY - 40, w: 48, h: 40, vx: 0, vy: 0, facing: 1, onGround: true, paw: 0 },
       blocks: [],
       bubbles: [],
       dialogue: ""
@@ -233,11 +254,7 @@
       state.cat.vy = 0;
       state.cat.onGround = true;
 
-      const remainingBlocks = p.blocks.slice(pr.smashed);
-      state.blocks = remainingBlocks.map((b, i) => ({
-        x: b.x, y: b.y, w: 38, h: 36, kind: b.kind, id: i
-      }));
-
+      state.blocks = p.blocks.slice(pr.smashed).map((b, i) => ({ ...b, id: i }));
       pr.done = isPageDone(state.pageIdx);
       state.dialogue = pr.done ? p.doneText : p.narration;
       updateHud();
@@ -246,11 +263,12 @@
 
     function updateHud() {
       const pr = state.progress[state.pageIdx];
-      pageEl.textContent = `PÁG ${state.pageIdx + 1}/${pages.length}`;
-      const m = pr.talked ? "M✓" : "M!";
-      const k = `🔑${pr.keysGot.length}/${pr.totalKeys}`;
-      const b = `💥${pr.smashed}/${pr.totalBlocks}`;
-      questEl.textContent = isPageDone(state.pageIdx) ? "LIBRE ▶" : `${m} ${k} ${b}`;
+      pageEl.textContent = `PÁG ${state.pageIdx + 1}/${TOTAL_PAGES}`;
+      if (isPageDone(state.pageIdx)) {
+        questEl.textContent = state.pageIdx === TOTAL_PAGES - 1 ? "¡CASA!" : "LIBRE ▶";
+      } else {
+        questEl.textContent = `${pr.talked ? "M✓" : "M!"} 🔑${pr.keysGot.length}/${pr.totalKeys} 💥${pr.smashed}/${pr.totalBlocks}`;
+      }
     }
 
     function checkDone() {
@@ -259,14 +277,14 @@
       if (isPageDone(state.pageIdx) && !pr.done) {
         pr.done = true;
         state.dialogue = p.doneText;
-        addBubble(95, 315, "¡PASO ABIERTO!", "#a8dadc");
+        addBubble(88, 310, "¡ENIGMA RESUELTO!", "#a8dadc");
         saveState();
       }
       updateHud();
     }
 
     function addBubble(x, y, text, color = "#fff") {
-      state.bubbles.push({ x, y, text, color, life: 52 });
+      state.bubbles.push({ x, y, text, color, life: 50 });
     }
 
     const input = { left: false, right: false, jump: false };
@@ -290,10 +308,10 @@
       const c = state.cat;
       const p = pages[state.pageIdx];
       addBubble(c.x, c.y - 52, "¡MIAU!", "#ffe66d");
-      if (Math.abs(c.x - p.npc.x) < 165) {
+      if (Math.abs(c.x - p.npc.x) < 170) {
         state.progress[state.pageIdx].talked = true;
         state.dialogue = `${p.npc.name}: "${p.npc.talk}"`;
-        addBubble(p.npc.x - 40, floorY - 120, "¡TE OIGO!", "#fff");
+        addBubble(p.npc.x - 40, floorY - 120, "¡TE ENTIENDO!", "#fff");
         checkDone();
       }
     });
@@ -303,15 +321,26 @@
     btnPaw.addEventListener("pointerdown", (e) => {
       e.preventDefault(); btnPaw.classList.add("active");
       const c = state.cat;
+      const p = pages[state.pageIdx];
+      const pr = state.progress[state.pageIdx];
       if (c.paw > 0) return;
       c.paw = 14;
       addBubble(c.x + c.facing * 24, c.y - 52, "¡PAW!", "#ff595e");
+
+      if (p.requireTalkBeforeSmash && !pr.talked) {
+        addBubble(60, 355, "¡HABLA PRIMERO (MIAU)!", "#ffe66d");
+        return;
+      }
+      if (p.requireKeysBeforeSmash && pr.keysGot.length < pr.totalKeys) {
+        addBubble(60, 355, "¡REÚNE LAS LLAVES PRIMERO!", "#ffe66d");
+        return;
+      }
 
       for (let i = state.blocks.length - 1; i >= 0; i--) {
         const b = state.blocks[i];
         if (Math.abs(b.x - c.x) < 92 && Math.abs(b.y - c.y) < 92) {
           state.blocks.splice(i, 1);
-          state.progress[state.pageIdx].smashed++;
+          pr.smashed++;
           addBubble(b.x - 16, b.y - 55, "¡CRASH!", "#ffe66d");
           checkDone();
         }
@@ -322,7 +351,7 @@
     function tryAdvancePage() {
       if (state.pageIdx >= pages.length - 1) return;
       if (!isPageDone(state.pageIdx)) {
-        addBubble(75, 360, "¡RESUELVE LA PÁGINA!", "#ffca3a");
+        addBubble(70, 360, "¡RESUELVE EL ENIGMA!", "#ffca3a");
         return;
       }
       loadPage(state.pageIdx + 1, true);
@@ -340,17 +369,17 @@
 
     prevBtn.addEventListener("click", () => loadPage(state.pageIdx - 1, false));
     resetBtn.addEventListener("click", () => {
-      state.progress = makeFreshProgress();
+      state.progress = makeProgress();
       loadPage(0, true);
     });
 
     function update() {
       const c = state.cat;
-      if (input.left) { c.vx = -4.6; c.facing = -1; }
-      else if (input.right) { c.vx = 4.6; c.facing = 1; }
+      if (input.left) { c.vx = -4.7; c.facing = -1; }
+      else if (input.right) { c.vx = 4.7; c.facing = 1; }
       else { c.vx = 0; }
 
-      if (input.jump && c.onGround) { c.vy = -13.6; c.onGround = false; }
+      if (input.jump && c.onGround) { c.vy = -13.8; c.onGround = false; }
       input.jump = false;
 
       const prevBottom = c.y + c.h;
@@ -358,12 +387,12 @@
       c.x += c.vx;
       c.y += c.vy;
 
-      // Plataformas de un solo sentido (escalar desde abajo)
+      const p = pages[state.pageIdx];
       c.onGround = false;
       if (c.vy >= 0) {
-        for (const pl of platforms) {
+        for (const pl of p.platforms) {
           const withinX = c.x + c.w - 8 > pl.x && c.x + 8 < pl.x + pl.w;
-          if (withinX && prevBottom <= pl.y + 8 && c.y + c.h >= pl.y) {
+          if (withinX && prevBottom <= pl.y + 9 && c.y + c.h >= pl.y) {
             c.y = pl.y - c.h;
             c.vy = 0;
             c.onGround = true;
@@ -379,12 +408,10 @@
         }
       }
 
-      // Recoger llaves
-      const p = pages[state.pageIdx];
       const pr = state.progress[state.pageIdx];
       p.keys.forEach((k, idx) => {
         if (pr.keysGot.includes(idx)) return;
-        if (Math.hypot((c.x + c.w / 2) - (k.x + 12), (c.y + c.h / 2) - (k.y + 12)) < 36) {
+        if (Math.hypot((c.x + c.w / 2) - (k.x + 12), (c.y + c.h / 2) - (k.y + 12)) < 38) {
           pr.keysGot.push(idx);
           addBubble(k.x - 20, k.y - 35, "¡LLAVE!", "#ffe66d");
           checkDone();
@@ -399,7 +426,7 @@
             loadPage(state.pageIdx + 1, true);
           } else {
             c.x = canvas.width - 24 - c.w;
-            addBubble(canvas.width - 210, floorY - 120, "¡COMPLETA LA VIÑETA!", "#ffca3a");
+            addBubble(canvas.width - 220, floorY - 120, "¡RESUELVE EL ENIGMA!", "#ffca3a");
           }
         } else if (c.x <= 24 && state.pageIdx > 0) {
           loadPage(state.pageIdx - 1, false);
@@ -460,25 +487,21 @@
       ctx.save();
       const x = p.npc.x, y = floorY;
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
-
-      if (p.kind === "pigeon" || p.kind === "crow") {
+      if (p.npcKind === "pigeon") {
         ctx.fillStyle = p.npc.color;
         ctx.beginPath(); ctx.ellipse(x, y - 20, 22, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.arc(x - 10, y - 34, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#ffca3a";
         ctx.beginPath(); ctx.moveTo(x - 21, y - 34); ctx.lineTo(x - 30, y - 31); ctx.lineTo(x - 21, y - 28); ctx.closePath(); ctx.fill(); ctx.stroke();
-      } else if (p.kind === "owl") {
+      } else if (p.npcKind === "owl") {
         ctx.fillStyle = p.npc.color;
         drawBox(x - 18, y - 42, 36, 42, 12); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#ffe66d";
         ctx.beginPath(); ctx.arc(x - 7, y - 28, 5, 0, Math.PI * 2); ctx.arc(x + 7, y - 28, 5, 0, Math.PI * 2); ctx.fill();
-      } else if (p.kind === "teapot") {
+      } else if (p.npcKind === "teapot") {
         ctx.fillStyle = p.npc.color;
         ctx.beginPath(); ctx.arc(x, y - 20, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillRect(x - 10, y - 44, 20, 8); ctx.strokeRect(x - 10, y - 44, 20, 8);
-      } else if (p.kind === "eraser") {
-        ctx.fillStyle = "#e63946"; ctx.fillRect(x - 18, y - 42, 36, 16); ctx.strokeRect(x - 18, y - 42, 36, 16);
-        ctx.fillStyle = "#457b9d"; ctx.fillRect(x - 18, y - 26, 36, 26); ctx.strokeRect(x - 18, y - 26, 36, 26);
       } else {
         ctx.fillStyle = p.npc.color;
         drawBox(x - 19, y - 40, 38, 40, 12); ctx.fill(); ctx.stroke();
@@ -505,13 +528,12 @@
     function drawBlock(b) {
       ctx.save();
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
-      if (b.kind === "ink") {
-        ctx.fillStyle = "#2b2d36";
-        ctx.beginPath(); ctx.arc(b.x + 19, b.y + 18, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else if (b.kind === "gear") {
+      if (b.kind === "stone") {
         ctx.fillStyle = "#adb5bd";
-        ctx.beginPath(); ctx.arc(b.x + 19, b.y + 18, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#efe4ce"; ctx.beginPath(); ctx.arc(b.x + 19, b.y + 18, 6, 0, Math.PI * 2); ctx.fill();
+        drawBox(b.x, b.y, b.w, b.h, 8); ctx.fill(); ctx.stroke();
+      } else if (b.kind === "basket") {
+        ctx.fillStyle = "#dda15e";
+        drawBox(b.x, b.y + 4, b.w, b.h - 4, 6); ctx.fill(); ctx.stroke();
       } else {
         ctx.fillStyle = "#d4a373";
         ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeRect(b.x, b.y, b.w, b.h);
@@ -544,13 +566,11 @@
 
       drawNarrator();
 
-      // Plataformas
-      for (const pl of platforms) {
-        ctx.fillStyle = "#6c584c"; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
+      for (const pl of p.platforms) {
+        ctx.fillStyle = p.platColor; ctx.strokeStyle = "#16161a"; ctx.lineWidth = 3;
         drawBox(pl.x, pl.y, pl.w, pl.h, 4); ctx.fill(); ctx.stroke();
       }
 
-      // Suelo
       ctx.fillStyle = "#3a3632"; ctx.fillRect(12, floorY, canvas.width - 24, 78);
       ctx.strokeStyle = "#16161a"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(12, floorY); ctx.lineTo(canvas.width - 12, floorY); ctx.stroke();
@@ -575,7 +595,7 @@
 
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-      if (saved && Array.isArray(saved.progress) && saved.progress.length === pages.length) {
+      if (saved && Array.isArray(saved.progress) && saved.progress.length === TOTAL_PAGES) {
         state.progress = saved.progress;
         loadPage(saved.pageIdx || 0, true);
       } else loadPage(0, true);
